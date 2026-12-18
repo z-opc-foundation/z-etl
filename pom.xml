@@ -68,6 +68,7 @@
     <modules>
         <module>z-etl-core</module>
         <module>z-etl-web</module>
+        <module>z-etl-spring-boot-starter</module>
     </modules>
 
     <properties>
@@ -106,6 +107,11 @@
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-etl-web</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.yuku123</groupId>
+                <artifactId>z-etl-spring-boot-starter</artifactId>
                 <version>${revision}</version>
             </dependency>
 

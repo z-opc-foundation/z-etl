@@ -76,6 +76,7 @@
         <!-- 项目自身版本(CI-friendly 根,发版改这一处;flatten oss 模式在 process-resources
              把它写死进发布 pom)。首版号 = 1.0.0。 -->
         <revision>1.0.0</revision>
+        <z-util.version>1.2.14</z-util.version>
 
         <!-- 版本口径全部由 parent 下发(maven.compiler.source/target=8、UTF-8、
              flatten-maven-plugin.version=1.7.3、maven-compiler-plugin.version=3.11.0)。

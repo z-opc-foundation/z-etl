@@ -20,7 +20,7 @@ import com.zifang.z.etl.core.spi.MessageBus;
 import com.zifang.z.etl.core.spi.PipelineRefResolver;
 import com.zifang.z.etl.core.transform.ScriptSandbox;
 import com.zifang.z.etl.core.util.Backoff;
-import com.zifang.z.etl.core.util.CronExpression;
+import com.zifang.util.cron.CronExpression;
 
 import java.util.List;
 import java.util.Map;
@@ -323,7 +323,7 @@ public class PipelineEngine {
         if (repository.find(pipelineName) == null) {
             throw new IllegalArgumentException("流水线不存在: " + pipelineName);
         }
-        CronExpression expression = CronExpression.parse(cron);
+        CronExpression expression = CronExpression.parsePosix(cron);
         PipelineSchedule schedule = new PipelineSchedule(pipelineName, expression.expression());
         schedule.setEnabled(enabled);
         scheduleRepository.save(schedule);

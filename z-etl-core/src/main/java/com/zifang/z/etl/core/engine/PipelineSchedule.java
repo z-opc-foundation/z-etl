@@ -1,6 +1,8 @@
 package com.zifang.z.etl.core.engine;
 
-import com.zifang.z.etl.core.util.CronExpression;
+import com.zifang.util.cron.CronExpression;
+
+import java.time.ZonedDateTime;
 
 /**
  * 流水线调度登记（cron）。
@@ -45,8 +47,10 @@ public class PipelineSchedule {
             return null;
         }
         try {
-            long next = CronExpression.parse(cronExpression).nextFireTimeAfter(System.currentTimeMillis());
-            return next < 0L ? null : Long.valueOf(next);
+            return CronExpression.parsePosix(cronExpression)
+                    .nextFireAfter(ZonedDateTime.now())
+                    .map(t -> t.toInstant().toEpochMilli())
+                    .orElse(null);
         } catch (IllegalArgumentException e) {
             return null;
         }

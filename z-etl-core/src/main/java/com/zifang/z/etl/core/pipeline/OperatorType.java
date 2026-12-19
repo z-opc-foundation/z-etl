@@ -103,6 +103,12 @@ public enum OperatorType {
     /** 正则提取（捕获组落列；不匹配可给 null 或丢行）。 */
     REGEX_EXTRACT("regex.extract", Kind.TRANSFORM),
 
+    /** Grok 解析（%{SYNTAX:FIELD:TYPE} 模式，内置常见语法 + 自定义 patterns）。 */
+    GROK("grok", Kind.TRANSFORM),
+
+    /** Dissect 切分（%{field} 占位符 + 字面量，不写正则拆结构化日志）。 */
+    DISSECT("dissect", Kind.TRANSFORM),
+
     /** 分列（按分隔符切进声明的输出列名）。 */
     SPLIT("split", Kind.TRANSFORM),
 

@@ -20,7 +20,7 @@ z-etl/
 │       ├── job/               作业描述模型（JobDescriptor + 解析器 + 校验器）—— 线性作业
 │       ├── pipeline/          流水线声明模型（PipelineSpec/Node/Edge + 解析 + 校验 + DAG 拓扑）
 │       ├── runtime/           流式执行内核（Record/Operator/StateBackend/TimerService/水位 + PipelineExecutor）
-│       ├── operator/          算子集（source/filter/map/script/aggregate/window.aggregate/dedup/join/union/sinks）
+│       ├── operator/          算子集（source/filter/map/script/grok/dissect/aggregate/window.aggregate/dedup/join/union/sinks）
 │       ├── connector/         连接器（文件 CSV/JSON/XLSX、HTTP、内联、脚本、消息 + PullSource 骨架 + 类型推断；线性层与 DAG 层共用）
 │       ├── optimize/          计划优化器（过滤下推 / 投影下推 / 聚合下推 / 合并映射 / 死节点摘除 + explain()）
 │       ├── spi/               DataSourceProvider（数据源解析 SPI）+ MessageBus（消息总线 SPI）
@@ -289,6 +289,8 @@ edges:
 | `script` | 变换 | 自由脚本（z-script 沙箱）；`mode: column` 产一列 / `row` 整行替换 / **`flat` 一进多出**（Flink FlatMapFunction 口径：返回数组逐元素出一行，元素是 Map 就整行、标量落 `name` 列、null 跳过计数、非数组当单元素） | `script/engine/mode/name/timeoutMs/maxOutputChars` |
 | `script.remote` | 变换 | **平台脚本（打通 z-script 脚本中心）**：按 `scriptCode` 调已上线脚本（版本 / 灰度 / 配额 / 审计那套），整行 JSON 当执行参数，鉴权 `X-Api-Key`（app + AK 口径）；`success=false` 或 HTTP 非 2xx 抛错不静默吞；产出与本地脚本算子同形（column 落一列 / row 整行替换）。与本地 `script` 分工：现写的清洗逻辑用本地沙箱，沉淀到脚本中心的用本算子引用，改脚本不动管道 | `baseUrl/scriptCode/apiKey/mode/name/type/nullable/timeoutMs` |
 | `regex.extract` | 变换 | **正则提取**：声明列跑正则，捕获组落列（`outputs` 组名或序号 → 列名）；不匹配缺省输出列全 null 并计数 `no-match`，`onNoMatch: drop` 丢行 | `column/pattern/outputs/onNoMatch` |
+| `grok` | 变换 | **Grok 解析**（Logstash 同款语义）：`%{SYNTAX:FIELD:TYPE}` 命名捕获落列；内置 WORD/NUMBER/INT/IP/HOSTNAME/TIMESTAMP_ISO8601/LOGLEVEL/URIPATH 等常用模式，支持 `patterns` 自定义与模式嵌套展开、类型转换；不匹配缺省输出列 null 并计数 `no-match`，`onNoMatch: drop` 丢行，`tagOnFailure` 追加失败标签 | `column/pattern/patterns/onNoMatch/tagOnFailure` |
+| `dissect` | 变换 | **Dissect 解析**（无正则定界拆分）：`%{field}` 占位符 + 字面量定界，支持 `%{}` 跳过段；比正则轻，适合稳定格式日志；不匹配处理同 grok，`tagOnFailure` 默认标签 `_dissectfailure` | `column/pattern/onNoMatch/tagOnFailure` |
 | `split` | 变换 | **分列**：声明列按 `separator` 切开落进 `names` 声明的输出列；段数不足补 null；缺省原列替换（`keepOriginal: true` 保留） | `column/separator/names/keepOriginal` |
 | `template` | 变换 | **模板合成**：`${列名}` 占位符把整行拼成字符串落 `name` 列；占位列缺 / null 给空串 | `template/name` |
 | `rename` | 变换 | **列改名**：`mapping`（旧列名 → 新列名）整行改名，其余列不动、顺序保持 | `mapping` |

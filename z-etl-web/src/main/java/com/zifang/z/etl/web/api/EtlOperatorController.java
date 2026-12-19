@@ -57,6 +57,8 @@ public class EtlOperatorController {
         DESC.put("distinct", "全行去重：整行 / 列子集判重，内存指纹 + 上限兜底");
         DESC.put("unpivot", "列转行：melt，声明列竖排成 名字列+值列");
         DESC.put("pivot", "行转列：keyBy 分组 + 透视列值变列名 + 聚合（物化口径，columnPrefix 给派生列加前缀）");
+        DESC.put("grok", "Grok 解析：%{SYNTAX:FIELD:TYPE} 命名捕获落列，内置/自定义模式可嵌套");
+        DESC.put("dissect", "Dissect 解析：%{field} 占位符 + 字面量定界拆分，无正则更轻");
         DESC.put("regex.extract", "正则提取：捕获组落列，不匹配可 null 或丢行");
         DESC.put("split", "分列：按分隔符切进声明的输出列名");
         DESC.put("template", "模板合成：${列名} 占位符拼串落声明列");

@@ -184,6 +184,10 @@ public final class OperatorFactory {
                 return new PivotOperator(node);
             case REGEX_EXTRACT:
                 return new RegexExtractOperator(node);
+            case GROK:
+                return new GrokOperator(node);
+            case DISSECT:
+                return new DissectOperator(node);
             case SPLIT:
                 return new SplitOperator(node);
             case TEMPLATE:

@@ -1,5 +1,6 @@
 package com.zifang.z.etl.core.job;
 
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.etl.core.connector.ConnectorTypes;
 import com.zifang.z.etl.core.pipeline.OperatorType;
 import com.zifang.util.db.support.Identifiers;
@@ -346,6 +347,6 @@ public final class JobDescriptorValidator {
     }
 
     private static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
+        return StringUtil.isBlank(value);
     }
 }

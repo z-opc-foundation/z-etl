@@ -1,5 +1,6 @@
 package com.zifang.z.etl.core.operator;
 
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.etl.core.pipeline.PipelineNode;
 import com.zifang.z.etl.core.runtime.Operator;
 import com.zifang.z.etl.core.runtime.OperatorContext;
@@ -59,7 +60,7 @@ public class SplitOperator implements Operator {
     /** 分隔符取原值（PipelineNode.string 会把纯空白当缺省吞掉，单空格分隔符就没了）。 */
     private String separator() {
         Object raw = node.getConfig() == null ? null : node.getConfig().get("separator");
-        return raw == null ? null : String.valueOf(raw);
+        return StringUtil.toString(raw);
     }
 
     @Override

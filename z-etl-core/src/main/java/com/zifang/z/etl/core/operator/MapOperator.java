@@ -13,6 +13,7 @@ import com.zifang.z.etl.core.transform.RowTransformer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 映射算子：行级表达式产出新列。
@@ -93,7 +94,7 @@ public class MapOperator implements Operator {
     }
 
     static String text(Object value) {
-        return value == null ? null : String.valueOf(value);
+        return StringUtil.toString(value);
     }
 
     static long asLong(Object value) {

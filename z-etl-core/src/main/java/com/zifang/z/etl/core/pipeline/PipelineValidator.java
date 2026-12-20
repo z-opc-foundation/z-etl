@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 流水线声明校验器（跑之前先把「图不成立」这件事挑出来）。
@@ -280,11 +281,7 @@ public final class PipelineValidator {
 
     /** 取文本（空串 → null）。 */
     private static String text(Object value) {
-        if (value == null) {
-            return null;
-        }
-        String text = String.valueOf(value).trim();
-        return text.isEmpty() ? null : text;
+        return StringUtil.trimToNull(StringUtil.toString(value));
     }
 
     /**

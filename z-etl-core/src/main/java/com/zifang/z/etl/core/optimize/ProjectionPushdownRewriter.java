@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.Set;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 投影下推：把「下游真正用得上的列」回推到 {@code jdbc.source} 的 SELECT 列表。
@@ -310,11 +311,7 @@ public class ProjectionPushdownRewriter implements PlanRewriter {
     }
 
     private static String text(Object value) {
-        if (value == null) {
-            return null;
-        }
-        String text = String.valueOf(value).trim();
-        return text.isEmpty() ? null : text;
+        return StringUtil.trimToNull(StringUtil.toString(value));
     }
 
     /**

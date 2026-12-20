@@ -12,6 +12,7 @@ import com.zifang.util.expr.el.ElEvaluator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 路由算子：**n 路条件分流**（Kafka Streams 的 {@code branch()} / Flink 侧输出 split 的口径）。
@@ -128,11 +129,7 @@ public class RouteOperator implements Operator {
 
     /** 取文本（空串 → null）。 */
     private static String text(Object value) {
-        if (value == null) {
-            return null;
-        }
-        String text = String.valueOf(value).trim();
-        return text.isEmpty() ? null : text;
+        return StringUtil.trimToNull(StringUtil.toString(value));
     }
 
     @Override

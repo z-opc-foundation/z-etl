@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 连接器侧的取值助手（配置里的自由结构 → 引擎侧的类型安全取值）。
@@ -17,11 +18,7 @@ public final class Config {
 
     /** 取文本（null / 空串 → {@code null}）。 */
     public static String text(Object value) {
-        if (value == null) {
-            return null;
-        }
-        String text = String.valueOf(value).trim();
-        return text.isEmpty() ? null : text;
+        return StringUtil.trimToNull(StringUtil.toString(value));
     }
 
     /** 取长整型（取不到给缺省）。 */

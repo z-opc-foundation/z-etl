@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 聚合下推：源节点声明了 {@code pushdown.aggregate}（{@code GROUP BY} + 聚合函数）时，
@@ -374,11 +375,7 @@ public class AggregatePushdownRewriter implements PlanRewriter {
     }
 
     private static String text(Object value) {
-        if (value == null) {
-            return null;
-        }
-        String text = String.valueOf(value).trim();
-        return text.isEmpty() ? null : text;
+        return StringUtil.trimToNull(StringUtil.toString(value));
     }
 
     /** 列引用（精确列名 / 表达式候选 / 引用不可知）。 */

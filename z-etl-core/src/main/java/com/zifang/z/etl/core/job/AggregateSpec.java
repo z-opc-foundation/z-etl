@@ -1,5 +1,7 @@
 package com.zifang.z.etl.core.job;
 
+import com.zifang.util.core.lang.StringUtil;
+
 /**
  * 聚合下推的一格（{@code GROUP BY} + 聚合函数）。
  *
@@ -49,7 +51,7 @@ public class AggregateSpec {
 
     /** 归一后的函数名（大写）。 */
     public String effectiveFunction() {
-        return function == null ? null : function.trim().toUpperCase();
+        return StringUtil.trimUpperCase(function);
     }
 
     /** 输出列名：显式别名优先，否则「函数_列」小写。 */

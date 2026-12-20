@@ -23,7 +23,7 @@ public class AggregateDef {
      * @param alias  输出列名（为空则用 {@code fn_列名}）
      */
     public AggregateDef(String fn, String column, String alias) {
-        this.fn = fn == null ? null : fn.trim().toUpperCase();
+        this.fn = StringUtil.trimUpperCase(fn);
         this.column = StringUtil.trim(column);
         this.alias = alias;
     }

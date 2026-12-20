@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.optimize;
 
 import java.util.LinkedHashSet;
+import com.zifang.util.core.lang.StringUtil;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -60,6 +61,6 @@ public final class ColumnReferences {
 
     /** 列名小写化（比较用；行内取值本身是大小写不敏感的）。 */
     public static String normalize(String column) {
-        return column == null ? null : column.trim().toLowerCase();
+        return StringUtil.trimLowerCase(column);
     }
 }

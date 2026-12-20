@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.reconcile;
 
 import com.zifang.z.etl.core.job.AggregateSpec;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.etl.core.job.PushdownSpec;
 import com.zifang.z.etl.core.util.Checksums;
 import com.zifang.util.db.support.Identifiers;
@@ -195,7 +196,7 @@ public class Reconciler {
     /** 聚合表达式（函数白名单 + 标识符白名单）。 */
     private static String aggregateExpression(AggregateSpec aggregate) {
         String function = aggregate.effectiveFunction();
-        String column = aggregate.getColumn() == null ? "" : aggregate.getColumn().trim();
+        String column = StringUtil.trimToEmpty(aggregate.getColumn());
         if ("*".equals(column)) {
             return function + "(*)";
         }

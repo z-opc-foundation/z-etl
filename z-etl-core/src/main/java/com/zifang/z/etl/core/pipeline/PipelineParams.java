@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.pipeline;
 
 import java.time.LocalDate;
+import com.zifang.util.core.lang.StringUtil;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -77,7 +78,7 @@ public final class PipelineParams {
         Map<String, String> merged = new LinkedHashMap<String, String>(builtins());
         if (params != null) {
             for (Map.Entry<String, String> entry : params.entrySet()) {
-                String key = entry.getKey() == null ? "" : entry.getKey().trim();
+                String key = StringUtil.trimToEmpty(entry.getKey());
                 if (!key.matches("[A-Za-z_][A-Za-z0-9_]*")) {
                     throw new IllegalArgumentException("参数名非法: " + entry.getKey() + "（只允许字母数字与下划线）");
                 }

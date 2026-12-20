@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.operator;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.zifang.util.core.lang.StringUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zifang.z.etl.core.pipeline.PipelineNode;
 import com.zifang.z.etl.core.runtime.Operator;
@@ -109,7 +110,7 @@ public class AsyncMapOperator implements Operator {
         }
         bodyColumns = node.strings("bodyColumns");
         for (Map<String, Object> item : node.mapList("fields")) {
-            String target = item.get("target") == null ? null : String.valueOf(item.get("target")).trim();
+            String target = StringUtil.trim(StringUtil.toString(item.get("target")));
             if (target == null || target.isEmpty()) {
                 throw new IllegalArgumentException("async.map 节点 " + node.getId()
                         + " 的 fields 项缺少 target");

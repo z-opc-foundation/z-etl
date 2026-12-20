@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.reader;
 
 import com.zifang.z.etl.core.job.AggregateSpec;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.etl.core.job.PushdownSpec;
 import com.zifang.z.etl.core.job.SourceSpec;
 import com.zifang.util.db.support.Identifiers;
@@ -376,7 +377,7 @@ public class JdbcRowReader implements RowReader, PagedRowReader {
      */
     private String aggregateExpression(AggregateSpec aggregate) {
         String function = aggregate.effectiveFunction();
-        String column = aggregate.getColumn() == null ? "" : aggregate.getColumn().trim();
+        String column = StringUtil.trimToEmpty(aggregate.getColumn());
         if ("*".equals(column)) {
             return function + "(*)";
         }

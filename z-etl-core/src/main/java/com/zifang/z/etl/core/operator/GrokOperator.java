@@ -126,8 +126,8 @@ public class GrokOperator implements Operator {
             String before = raw.substring(0, m.start());
             // appendReplacement 已经处理了前面的字面量，这里只需追加展开后的语法
             String syntax = m.group(1).trim();
-            String field = m.group(2) == null ? "" : m.group(2).trim();
-            String type = m.group(3) == null ? "" : m.group(3).trim();
+            String field = StringUtil.trimToEmpty(m.group(2));
+            String type = StringUtil.trimToEmpty(m.group(3));
             String sub = resolveSyntax(syntax, stack);
             if (field.isEmpty()) {
                 sb.append("(?:").append(sub).append(")");

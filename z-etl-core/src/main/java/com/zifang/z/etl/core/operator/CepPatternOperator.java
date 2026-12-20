@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.operator;
 
 import com.zifang.z.etl.core.pipeline.PipelineNode;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.etl.core.runtime.Keys;
 import com.zifang.z.etl.core.runtime.Operator;
 import com.zifang.z.etl.core.runtime.OperatorContext;
@@ -112,8 +113,8 @@ public class CepPatternOperator implements Operator {
         }
         for (Map<String, Object> item : declared) {
             StepSpec spec = new StepSpec();
-            spec.name = item.get("name") == null ? null : String.valueOf(item.get("name")).trim();
-            spec.expression = item.get("expression") == null ? null : String.valueOf(item.get("expression")).trim();
+            spec.name = StringUtil.trim(StringUtil.toString(item.get("name")));
+            spec.expression = StringUtil.trim(StringUtil.toString(item.get("expression")));
             if (spec.name == null || spec.name.isEmpty() || spec.expression == null || spec.expression.isEmpty()) {
                 throw new IllegalArgumentException("cep.pattern 节点 " + node.getId()
                         + " 的步骤缺少 name/expression: " + item);
@@ -140,7 +141,7 @@ public class CepPatternOperator implements Operator {
                             + " 的步骤 " + spec.name + " 不能同时声明 notNext 与 times（否定步不消费事件）");
                 }
             }
-            spec.until = item.get("until") == null ? null : String.valueOf(item.get("until")).trim();
+            spec.until = StringUtil.trim(StringUtil.toString(item.get("until")));
             if (spec.until != null && spec.until.isEmpty()) {
                 spec.until = null;
             }

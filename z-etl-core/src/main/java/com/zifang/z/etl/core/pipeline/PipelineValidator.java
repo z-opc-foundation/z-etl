@@ -141,7 +141,7 @@ public final class PipelineValidator {
                             + " 必须声明 rules（至少一条 to/expression）");
                 }
                 for (Map<String, Object> rule : node.mapList("rules")) {
-                    String to = rule.get("to") == null ? null : String.valueOf(rule.get("to")).trim();
+                    String to = StringUtil.trim(StringUtil.toString(rule.get("to")));
                     Object expression = rule.get("expression") == null ? rule.get("predicate") : rule.get("expression");
                     if (to == null || to.isEmpty()) {
                         throw new IllegalArgumentException("route 节点 " + node.getId() + " 的 rules 里有一条缺少 to");

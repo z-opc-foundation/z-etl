@@ -22,6 +22,8 @@ import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.zifang.util.core.lang.NumberUtil;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 数据源登记 REST 面。
@@ -164,18 +166,12 @@ public class EtlDataSourceController {
     }
 
     private static String asString(Object value) {
-        return value == null ? null : String.valueOf(value);
+        return StringUtil.parseString(value);
     }
 
     private static int asInt(Object value, int defaultValue) {
-        if (value == null) {
-            return defaultValue;
-        }
-        try {
-            return Integer.parseInt(String.valueOf(value).trim());
-        } catch (NumberFormatException e) {
-            return defaultValue;
-        }
+        String text = StringUtil.parseString(value);
+        return text == null ? defaultValue : NumberUtil.toInt(text.trim(), defaultValue);
     }
 
     private static List<Map<String, Object>> masked(List<DataSourceDef> defs) {

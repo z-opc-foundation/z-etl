@@ -28,6 +28,10 @@
             <artifactId>z-etl-core</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-util-core</artifactId>
+        </dependency>
         <!-- ModuleDataSourceTemplate 所在：z.base.db.* 键名模式的权威实现 -->
         <dependency>
             <groupId>io.github.yuku123</groupId>

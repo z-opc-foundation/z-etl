@@ -1,5 +1,7 @@
 package com.zifang.z.etl.core.job;
 
+import com.zifang.util.core.lang.StringUtil;
+
 /**
  * 水位（增量位点）定义。
  *
@@ -96,6 +98,6 @@ public class WatermarkSpec {
 
     /** 越界策略归一：只认 {@code RESET}，其余一律按 {@code FAIL}。 */
     public String effectiveOnOutOfRange() {
-        return "RESET".equalsIgnoreCase(onOutOfRange == null ? "" : onOutOfRange.trim()) ? "RESET" : "FAIL";
+        return "RESET".equalsIgnoreCase(StringUtil.trimToEmpty(onOutOfRange)) ? "RESET" : "FAIL";
     }
 }

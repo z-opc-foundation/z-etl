@@ -259,7 +259,7 @@ public final class PipelineValidator {
                         + "（SQL 下推可用: " + String.join("/", AggregateSpec.SAFE_FUNCTIONS) + "）");
             }
             if (column == null || "*".equals(column.trim())) {
-                if (!"*".equals(column == null ? "" : column.trim())) {
+                if (!"*".equals(StringUtil.trimToEmpty(column))) {
                     errors.add("节点 " + node.getId() + " 的 pushdown.aggregates 缺聚合列");
                 } else if (!"COUNT".equalsIgnoreCase(fn.trim())) {
                     errors.add("节点 " + node.getId() + " 的 pushdown.aggregates 只有 COUNT 允许 *");

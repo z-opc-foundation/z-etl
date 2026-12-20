@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.operator;
 
 import com.zifang.z.etl.core.pipeline.PipelineNode;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.etl.core.runtime.Operator;
 import com.zifang.z.etl.core.runtime.OperatorContext;
 import com.zifang.z.etl.core.runtime.Output;
@@ -43,7 +44,7 @@ public class DissectOperator implements Operator {
         }
         this.dropOnNoMatch = "drop".equalsIgnoreCase(node.string("onNoMatch", "null"));
         String tag = node.string("tagOnFailure", "");
-        this.tagOnFailure = tag == null ? "" : tag.trim();
+        this.tagOnFailure = StringUtil.trimToEmpty(tag);
     }
 
     @Override

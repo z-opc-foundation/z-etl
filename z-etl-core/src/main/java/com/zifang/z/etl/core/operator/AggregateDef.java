@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.operator;
 
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 聚合函数声明（{@code fn} + {@code column} + {@code alias}）。
@@ -23,7 +24,7 @@ public class AggregateDef {
      */
     public AggregateDef(String fn, String column, String alias) {
         this.fn = fn == null ? null : fn.trim().toUpperCase();
-        this.column = column == null ? null : column.trim();
+        this.column = StringUtil.trim(column);
         this.alias = alias;
     }
 

@@ -336,7 +336,7 @@ public class AggregatePushdownRewriter implements PlanRewriter {
         if (fn == null) {
             fn = item.get("function");
         }
-        return fn == null ? null : String.valueOf(fn).trim().toUpperCase();
+        return StringUtil.trim(StringUtil.toString(fn)).toUpperCase();
     }
 
     /** 别名（缺省按「fn_列」小写，与两端实现同口径）。 */
@@ -371,7 +371,7 @@ public class AggregatePushdownRewriter implements PlanRewriter {
     }
 
     private String nullToEmpty(Object value) {
-        return value == null ? "" : String.valueOf(value).trim();
+        return StringUtil.trimToEmpty(StringUtil.toString(value));
     }
 
     private static String text(Object value) {

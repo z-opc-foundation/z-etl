@@ -151,6 +151,31 @@ public class JdbcDataSourceRegistry {
         }
     }
 
+    /**
+     * 复制登记条目：连同已存密码一起复制到新名字下，extra 可被调用方改写（如显示名随新名称更新）。
+     *
+     * @return 新登记条目（含密码，仅供引擎侧/适配层继续使用，出网前仍需掩码）
+     */
+    public DataSourceDef copy(String from, String to, String extraOverride) {
+        DataSourceDef source = find(from);
+        if (source == null) {
+            throw new IllegalArgumentException("数据源不存在：" + from);
+        }
+        if (find(to) != null) {
+            throw new IllegalArgumentException("数据源已存在：" + to);
+        }
+        DataSourceDef copied = new DataSourceDef();
+        copied.setName(to);
+        copied.setType(source.getType());
+        copied.setUrl(source.getUrl());
+        copied.setUsername(source.getUsername());
+        copied.setPassword(source.getPassword());
+        copied.setDescription(source.getDescription());
+        copied.setExtra(extraOverride == null ? source.getExtra() : extraOverride);
+        save(copied, false);
+        return copied;
+    }
+
     /** 删除（被流水线引用时引擎侧自然报「数据源无法解析」，这里不做引用检查）。 */
     public boolean delete(String name) {
         Connection connection = null;

@@ -77,6 +77,43 @@ class EtlDataSourceControllerTest {
     }
 
     @Test
+    @DisplayName("复制数据源：保留连接与密码，新名字重名或原数据源不存在时报错")
+    void copyKeepsConnectionAndPassword() {
+        String h2Url = "jdbc:h2:mem:datasource-copy-" + System.nanoTime() + ";DB_CLOSE_DELAY=-1";
+        controller.save(def("web-src", h2Url, "copy-secret"));
+
+        Map<String, Object> copyRequest = new java.util.LinkedHashMap<String, Object>();
+        copyRequest.put("from", "web-src");
+        copyRequest.put("to", "web-copy");
+        copyRequest.put("extra", "{\"displayName\":\"副本\"}");
+        Map<String, Object> copied = controller.copy(copyRequest);
+        assertEquals("web-copy", copied.get("name"));
+        assertEquals(Boolean.TRUE, copied.get("copied"));
+        Map<String, Object> test = controller.test(def("web-copy", h2Url, ""));
+        assertEquals(Boolean.TRUE, test.get("ok"), "副本保留原密码可握手");
+
+        try {
+            controller.copy(pair("from", "web-src", "to", "web-copy"));
+            throw new AssertionError("重名复制应当报错");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(String.valueOf(expected.getMessage()).contains("已存在"));
+        }
+        try {
+            controller.copy(pair("from", "missing", "to", "web-copy-2"));
+            throw new AssertionError("源不存在应当报错");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(String.valueOf(expected.getMessage()).contains("不存在"));
+        }
+    }
+
+    private static Map<String, Object> pair(String k1, Object v1, String k2, Object v2) {
+        Map<String, Object> map = new java.util.LinkedHashMap<String, Object>();
+        map.put(k1, v1);
+        map.put(k2, v2);
+        return map;
+    }
+
+    @Test
     @DisplayName("缺数据源名 ⇒ 明确报错，不静默")
     void requiresName() {
         try {

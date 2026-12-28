@@ -76,6 +76,27 @@ public class EtlDataSourceController {
         return body;
     }
 
+    /**
+     * 复制数据源登记：原条目不存在或因新名已占用时报错；副本保留原密码与连接参数。
+     */
+    @PostMapping("/copy")
+    @BizApi(summary = "复制数据源", description = "复制数据源登记（body = {from,to,extra}；副本保留原密码与连接参数）。", tags = {"z-etl"})
+    public Map<String, Object> copy(@RequestBody @BizParam(name = "copy", type = BizField.FieldType.JSON,
+            description = "{\"from\":\"原数据源名\",\"to\":\"新数据源名\",\"extra\":\"可选额外元数据\"}",
+            position = BizParam.Position.BODY) Map<String, Object> copy) {
+        String from = copy == null ? null : asString(copy.get("from"));
+        String to = copy == null ? null : asString(copy.get("to"));
+        String extra = copy == null ? null : asString(copy.get("extra"));
+        if (from == null || from.trim().isEmpty() || to == null || to.trim().isEmpty()) {
+            throw new IllegalArgumentException("from / to 不能为空");
+        }
+        DataSourceDef copied = registry.copy(from.trim(), to.trim(), extra);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("name", copied.getName());
+        body.put("copied", Boolean.TRUE);
+        return body;
+    }
+
     /** 删除。 */
     @DeleteMapping("/{name}")
     @BizApi(summary = "删除数据源", description = "删除数据源登记。", tags = {"z-etl"})

@@ -560,8 +560,8 @@ core 主代码不耦合 z-wf（依赖 test scope）；生产编排时把依赖�
 ## 构建与验收
 
 ```bash
-mvn clean install        # 2 个模块，Java 17 编译（代码保持 Java 8 风格）；发版改根 pom <revision> 一处
-mvn -o test              # 280 个用例（core 267 + web 13）
+mvn clean install        # 3 个模块，Java 17 编译（代码保持 Java 8 风格）；发版改根 pom <revision> 一处
+mvn -o test              # 311 个用例（core 291 + web 19 + starter 1）
 ```
 
 > ⚠️ **跑测试请用 JDK 17**（pom target 17）：脚本沙箱用例依赖 z-script 的 Groovy 3.0.9，

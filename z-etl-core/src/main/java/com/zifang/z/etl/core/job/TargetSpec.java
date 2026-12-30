@@ -22,8 +22,11 @@ public class TargetSpec {
     /** 批量写出的行数阈值（背压的第一道闸）。 */
     private int batchSize = 200;
 
-    /** 写模式：{@code upsert}（幂等键 upsert，默认）/ {@code insert}（只插不更新）。 */
+    /** 写模式：{@code upsert}（幂等键 upsert，默认）/ {@code insert}（只插不更新）/ {@code cdc}（按操作列增删改）。 */
     private String writeMode = "upsert";
+
+    /** CDC 操作列名（writeMode=cdc 时读该列决定 INSERT/UPDATE/DELETE）。 */
+    private String opColumn = "__op";
 
     /** 目标表列；为空表示由字段映射推导。 */
     private java.util.List<String> columns;
@@ -79,6 +82,14 @@ public class TargetSpec {
 
     public void setWriteMode(String writeMode) {
         this.writeMode = writeMode;
+    }
+
+    public String getOpColumn() {
+        return opColumn;
+    }
+
+    public void setOpColumn(String opColumn) {
+        this.opColumn = opColumn;
     }
 
     public java.util.List<String> getColumns() {

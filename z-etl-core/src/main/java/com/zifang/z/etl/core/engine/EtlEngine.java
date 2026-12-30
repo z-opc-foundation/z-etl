@@ -14,10 +14,12 @@ import com.zifang.z.etl.core.job.ScriptSpec;
 import com.zifang.z.etl.core.job.SourceSpec;
 import com.zifang.z.etl.core.job.TargetSpec;
 import com.zifang.z.etl.core.job.TransformSpec;
+import com.zifang.z.etl.core.connector.BinlogCdcSource;
 import com.zifang.z.etl.core.connector.ConnectorFactory;
 import com.zifang.z.etl.core.connector.ConnectorTypes;
 import com.zifang.z.etl.core.reader.ConnectorRowReader;
 import com.zifang.z.etl.core.reader.JdbcRowReader;
+import com.zifang.z.etl.core.pipeline.OperatorType;
 import com.zifang.z.etl.core.reader.PageHandler;
 import com.zifang.z.etl.core.reader.PagedRowReader;
 import com.zifang.z.etl.core.reader.RowConsumer;
@@ -168,6 +170,7 @@ public class EtlEngine {
 
         SourceSpec sourceSpec = descriptor.getSource();
         TargetSpec targetSpec = descriptor.getTarget();
+        final boolean sourceCdc = ConnectorTypes.sourceType(sourceSpec.effectiveType()) == OperatorType.CDC_SOURCE;
         String watermarkColumn = resolveWatermarkColumn(descriptor);
         String watermarkType = resolveWatermarkType(descriptor);
 
@@ -260,6 +263,7 @@ public class EtlEngine {
         }
 
         // 非 JDBC 侧没有整表可扫 ⇒ 对账改「本轮行内口径」（源行 vs 写出行的键多重集）
+        final PullSource cdcSource = sourceCdc ? connectorSource : null;
         final boolean inlineReconcile = !(sourceJdbc && targetJdbc);
         final long[] sourceChecksumSum = new long[1];
         final long[] targetChecksumSum = new long[1];
@@ -277,12 +281,24 @@ public class EtlEngine {
                             sourceChecksumSum[0] += Checksums.rowHash(row, sourceKeyColumns);
                             targetChecksumSum[0] += Checksums.rowHash(transformed, keyColumns);
                         }
-                        WatermarkCursor rowCursor = cursorOf(row, watermarkColumn, tiebreakColumn, watermarkType);
-                        if (rowCursor != null && (cursor[0] == null || rowCursor.isAfter(cursor[0]))) {
-                            cursor[0] = rowCursor;
+                        if (!sourceCdc) {
+                            WatermarkCursor rowCursor = cursorOf(row, watermarkColumn, tiebreakColumn, watermarkType);
+                            if (rowCursor != null && (cursor[0] == null || rowCursor.isAfter(cursor[0]))) {
+                                cursor[0] = rowCursor;
+                            }
                         }
                     }
                     writer.flush();
+                    if (sourceCdc && cdcSource != null) {
+                        Object cp = cdcSource.checkpointValue();
+                        if (cp != null) {
+                            WatermarkCursor sc = WatermarkCursor.of(watermarkColumn, watermarkType, cp,
+                                    cdcSource.tiebreakColumn(), cdcSource.lastTiebreakValue());
+                            if (cursor[0] == null || sc.isAfter(cursor[0])) {
+                                cursor[0] = sc;
+                            }
+                        }
+                    }
                     if (cursor[0] != null && watermarkColumn != null) {
                         saveCheckpoint(descriptor.getName(), watermarkColumn, watermarkType,
                                 tiebreakColumn, cursor[0], loopMode);
@@ -491,6 +507,9 @@ public class EtlEngine {
                 && !source.getWatermarkColumn().trim().isEmpty()) {
             return source.getWatermarkColumn();
         }
+        if (source != null && ConnectorTypes.sourceType(source.effectiveType()) == OperatorType.CDC_SOURCE) {
+            return BinlogCdcSource.CHECKPOINT_COLUMN;
+        }
         return null;
     }
 
@@ -508,6 +527,10 @@ public class EtlEngine {
                 && descriptor.getWatermark().getTiebreakColumn() != null
                 && !descriptor.getWatermark().getTiebreakColumn().trim().isEmpty()) {
             return descriptor.getWatermark().getTiebreakColumn().trim();
+        }
+        SourceSpec source = descriptor.getSource();
+        if (source != null && ConnectorTypes.sourceType(source.effectiveType()) == OperatorType.CDC_SOURCE) {
+            return BinlogCdcSource.CHECKPOINT_TIEBREAK_COLUMN;
         }
         return null;
     }

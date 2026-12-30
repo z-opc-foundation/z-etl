@@ -1,6 +1,7 @@
 package com.zifang.z.etl.core.writer;
 
 import com.zifang.z.etl.core.job.TargetSpec;
+import com.zifang.z.etl.core.util.RowValues;
 import com.zifang.util.db.support.Identifiers;
 
 import javax.sql.DataSource;
@@ -34,6 +35,9 @@ public class JdbcUpsertWriter implements JobWriter {
 
     private final List<Map<String, Object>> batchRows = new ArrayList<Map<String, Object>>();
 
+    private final boolean cdc;
+    private final String opColumn;
+
     private Connection connection;
     private PreparedStatement statement;
     private UpsertDialect dialect;
@@ -52,6 +56,12 @@ public class JdbcUpsertWriter implements JobWriter {
         this.spec = spec;
         this.keyColumns = new ArrayList<String>(keyColumns);
         this.declaredColumns = declaredColumns == null ? null : new ArrayList<String>(declaredColumns);
+        this.cdc = "cdc".equalsIgnoreCase(spec.getWriteMode());
+        this.opColumn = spec.getOpColumn() == null || spec.getOpColumn().trim().isEmpty()
+                ? "__op" : spec.getOpColumn().trim();
+        if (cdc) {
+            Identifiers.require(opColumn);
+        }
     }
 
     @Override
@@ -77,6 +87,11 @@ public class JdbcUpsertWriter implements JobWriter {
         if (connection == null) {
             connection = dataSource.getConnection();
             dialect = UpsertDialect.resolve(connection);
+        }
+        if (cdc) {
+            executeCdcBatch();
+            batchRows.clear();
+            return;
         }
         boolean insertOnly = "insert".equalsIgnoreCase(spec.getWriteMode());
         if (!insertOnly && dialect == UpsertDialect.GENERIC) {
@@ -116,12 +131,24 @@ public class JdbcUpsertWriter implements JobWriter {
     /** 目标列：声明优先，否则首行推导。 */
     private List<String> resolveColumns(Map<String, Object> firstRow) {
         if (declaredColumns != null && !declaredColumns.isEmpty()) {
+            List<String> result = new ArrayList<String>();
             for (String column : declaredColumns) {
                 Identifiers.require(column);
+                if (cdc && opColumn.equalsIgnoreCase(column)) {
+                    continue;
+                }
+                result.add(column);
             }
-            return declaredColumns;
+            return result;
         }
-        return new ArrayList<String>(firstRow.keySet());
+        List<String> derived = new ArrayList<String>();
+        for (String column : firstRow.keySet()) {
+            if (cdc && opColumn.equalsIgnoreCase(column)) {
+                continue;
+            }
+            derived.add(column);
+        }
+        return derived;
     }
 
     /** 标准批处理：一条语句 executeBatch。 */
@@ -151,6 +178,93 @@ public class JdbcUpsertWriter implements JobWriter {
         PreparedStatement insert = connection.prepareStatement(dialect.insertSql(table, columns));
         try {
             for (Map<String, Object> row : batchRows) {
+                int index = 1;
+                for (String column : columns) {
+                    if (keyColumns.contains(column)) {
+                        continue;
+                    }
+                    update.setObject(index++, row.get(column));
+                }
+                for (String key : keyColumns) {
+                    update.setObject(index++, row.get(key));
+                }
+                if (update.executeUpdate() == 0) {
+                    index = 1;
+                    for (String column : columns) {
+                        insert.setObject(index++, row.get(column));
+                    }
+                    insert.executeUpdate();
+                }
+            }
+        } finally {
+            update.close();
+            insert.close();
+        }
+    }
+
+    /** CDC 批：按操作列分派 DELETE / upsert（INSERT 与 UPDATE 都走幂等 upsert）。 */
+    private void executeCdcBatch() throws SQLException {
+        List<Map<String, Object>> deletes = new ArrayList<Map<String, Object>>();
+        List<Map<String, Object>> upserts = new ArrayList<Map<String, Object>>();
+        for (Map<String, Object> row : batchRows) {
+            Object op = row.get(opColumn);
+            if (op == null) {
+                op = RowValues.get(row, opColumn);
+            }
+            String text = op == null ? "" : String.valueOf(op).trim().toUpperCase();
+            if ("DELETE".equals(text)) {
+                if (keyColumns.isEmpty()) {
+                    throw new SQLException("cdc DELETE 缺少幂等键列");
+                }
+                deletes.add(row);
+            } else {
+                upserts.add(row);
+            }
+        }
+        if (!deletes.isEmpty()) {
+            PreparedStatement delete = connection.prepareStatement(
+                    dialect.deleteSql(tableRef(), keyColumns));
+            try {
+                for (Map<String, Object> row : deletes) {
+                    for (int i = 0; i < keyColumns.size(); i++) {
+                        Object value = row.get(keyColumns.get(i));
+                        if (value == null) {
+                            value = RowValues.get(row, keyColumns.get(i));
+                        }
+                        delete.setObject(i + 1, value);
+                    }
+                    delete.addBatch();
+                }
+                delete.executeBatch();
+            } finally {
+                delete.close();
+            }
+        }
+        if (!upserts.isEmpty()) {
+            if (dialect == UpsertDialect.GENERIC) {
+                executeGenericRows(upserts);
+            } else {
+                PreparedStatement upsert = connection.prepareStatement(
+                        dialect.upsertSql(tableRef(), columns, keyColumns));
+                try {
+                    for (Map<String, Object> row : upserts) {
+                        bind(upsert, row);
+                        upsert.addBatch();
+                    }
+                    upsert.executeBatch();
+                } finally {
+                    upsert.close();
+                }
+            }
+        }
+    }
+
+    private void executeGenericRows(List<Map<String, Object>> rows) throws SQLException {
+        String table = tableRef();
+        PreparedStatement update = connection.prepareStatement(dialect.updateSql(table, columns, keyColumns));
+        PreparedStatement insert = connection.prepareStatement(dialect.insertSql(table, columns));
+        try {
+            for (Map<String, Object> row : rows) {
                 int index = 1;
                 for (String column : columns) {
                     if (keyColumns.contains(column)) {

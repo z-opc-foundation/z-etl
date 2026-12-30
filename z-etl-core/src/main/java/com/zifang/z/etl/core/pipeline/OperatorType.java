@@ -13,6 +13,9 @@ public enum OperatorType {
     /** JDBC 源（分页游标 + 事件时间 + 断点续传）。 */
     JDBC_SOURCE("jdbc.source", Kind.SOURCE),
 
+    /** MySQL binlog CDC 源（ROW 事件流 + binlog 文件名/位点断点续传）。 */
+    CDC_SOURCE("cdc.source", Kind.SOURCE),
+
     /** CSV 文件源。 */
     FILE_CSV_SOURCE("file.csv.source", Kind.SOURCE),
 
@@ -264,6 +267,12 @@ public enum OperatorType {
         }
         if ("sink".equals(normalized) || "jdbc.sink.upsert".equals(normalized)) {
             return JDBC_SINK;
+        }
+        if ("cdc".equals(normalized) || "cdc.source".equals(normalized)
+                || "binlog".equals(normalized) || "binlog.source".equals(normalized)
+                || "mysql.binlog".equals(normalized) || "mysql.cdc".equals(normalized)
+                || "binlog.cdc".equals(normalized) || "mysql.binlog.source".equals(normalized)) {
+            return CDC_SOURCE;
         }
         if ("expr.map".equals(normalized) || "expression.map".equals(normalized)) {
             return MAP;

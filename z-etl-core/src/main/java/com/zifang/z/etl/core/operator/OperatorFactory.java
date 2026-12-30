@@ -1,5 +1,6 @@
 package com.zifang.z.etl.core.operator;
 
+import com.zifang.z.etl.core.connector.BinlogCdcSource;
 import com.zifang.z.etl.core.connector.FileCsvSink;
 import com.zifang.z.etl.core.connector.FileCsvSource;
 import com.zifang.z.etl.core.connector.FileJsonSink;
@@ -104,6 +105,8 @@ public final class OperatorFactory {
         switch (type) {
             case JDBC_SOURCE:
                 return new SourceOperator(node, provider.resolve(node.string("dataSourceRef")));
+            case CDC_SOURCE:
+                return new BinlogCdcSource(node, provider);
             case FILE_CSV_SOURCE:
                 return new FileCsvSource(node);
             case FILE_JSON_SOURCE:

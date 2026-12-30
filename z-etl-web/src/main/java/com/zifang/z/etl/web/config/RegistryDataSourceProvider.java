@@ -3,6 +3,8 @@ package com.zifang.z.etl.web.config;
 import com.zifang.z.etl.core.connector.DriverUrlDataSource;
 import com.zifang.z.etl.core.engine.DataSourceDef;
 import com.zifang.z.etl.core.engine.JdbcDataSourceRegistry;
+import com.zifang.z.etl.core.spi.BinlogEndpoint;
+import com.zifang.z.etl.core.spi.BinlogEndpointProvider;
 import com.zifang.z.etl.core.spi.DataSourceProvider;
 
 import javax.sql.DataSource;
@@ -19,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * @author zifang
  */
-public class RegistryDataSourceProvider implements DataSourceProvider {
+public class RegistryDataSourceProvider implements DataSourceProvider, BinlogEndpointProvider {
 
     private final JdbcDataSourceRegistry registry;
     private final Map<String, CachedEntry> cache = new ConcurrentHashMap<String, CachedEntry>();
@@ -46,6 +48,18 @@ public class RegistryDataSourceProvider implements DataSourceProvider {
         DriverUrlDataSource created = new DriverUrlDataSource(def.getUrl(), def.getUsername(), def.getPassword());
         cache.put(dataSourceRef, new CachedEntry(cacheKey, created));
         return created;
+    }
+
+    @Override
+    public BinlogEndpoint resolveBinlog(String dataSourceRef) {
+        if (dataSourceRef == null || dataSourceRef.isEmpty()) {
+            throw new IllegalArgumentException("dataSourceRef 为空（CDC 源节点要写数据源引用名）");
+        }
+        DataSourceDef def = registry.find(dataSourceRef);
+        if (def == null) {
+            throw new IllegalArgumentException("数据源 " + dataSourceRef + " 未登记");
+        }
+        return BinlogEndpoint.parseJdbcUrl(def.getUrl(), def.getUsername(), def.getPassword());
     }
 
     private static final class CachedEntry {

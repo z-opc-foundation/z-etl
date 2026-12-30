@@ -60,6 +60,10 @@ public final class JobDescriptorValidator {
                     errors.add("source.dataSourceRef 不能为空");
                 }
                 checkTable(errors, "source.table", source.getTable());
+            } else if (resolvedSource == OperatorType.CDC_SOURCE) {
+                checkConnectorOptions(errors, "source", resolvedSource, source.getOptions());
+                checkJdbcOnlyFields(errors, "source", source);
+                checkCdcSource(errors, source);
             } else {
                 checkConnectorOptions(errors, "source", resolvedSource, source.getOptions());
                 checkJdbcOnlyFields(errors, "source", source);
@@ -92,8 +96,11 @@ public final class JobDescriptorValidator {
                 }
                 checkTable(errors, "target.table", target.getTable());
                 String writeMode = target.getWriteMode() == null ? "upsert" : target.getWriteMode().trim().toLowerCase();
-                if (!"upsert".equals(writeMode) && !"insert".equals(writeMode)) {
-                    errors.add("target.writeMode 非法（可用: upsert / insert），实际值: " + target.getWriteMode());
+                if (!"upsert".equals(writeMode) && !"insert".equals(writeMode) && !"cdc".equals(writeMode)) {
+                    errors.add("target.writeMode 非法（可用: upsert / insert / cdc），实际值: " + target.getWriteMode());
+                }
+                if (!isBlank(target.getOpColumn()) && !Identifiers.isSafe(target.getOpColumn())) {
+                    errors.add("target.opColumn 含非法标识符: " + target.getOpColumn());
                 }
             } else {
                 checkConnectorOptions(errors, "target", resolvedTarget, target.getOptions());
@@ -172,6 +179,65 @@ public final class JobDescriptorValidator {
             errors.addAll(descriptor.getRetry().errors("job"));
         }
         return errors;
+    }
+
+    /** CDC 源专属校验：数据源引用 + 库表 + 投影/操作列标识符。 */
+    private static void checkCdcSource(List<String> errors, SourceSpec source) {
+        if (isBlank(source.getDataSourceRef())) {
+            errors.add("source.dataSourceRef 不能为空（CDC 源要指向登记的数据源）");
+        }
+        java.util.Map<String, Object> options = source.getOptions() == null
+                ? java.util.Collections.<String, Object>emptyMap() : source.getOptions();
+        String database = optionText(options.get("database"));
+        if (isBlank(database)) {
+            errors.add("source.options.database 不能为空");
+        } else if (!Identifiers.isSafe(database)) {
+            errors.add("source.options.database 含非法标识符: " + database);
+        }
+        java.util.List<String> tables = optionList(options.get("tables"));
+        String single = optionText(options.get("table"));
+        if (!isBlank(single)) {
+            tables.add(single);
+        }
+        if (tables.isEmpty()) {
+            errors.add("source.options.table 或 source.options.tables 至少声明一个表");
+        } else {
+            for (String table : tables) {
+                if (!Identifiers.isSafeQualifiedName(table)) {
+                    errors.add("source.options 表名含非法标识符: " + table);
+                }
+            }
+        }
+        for (String column : optionList(options.get("columns"))) {
+            if (!Identifiers.isSafe(column)) {
+                errors.add("source.options.columns 含非法标识符: " + column);
+            }
+        }
+        String opColumn = optionText(options.get("opColumn"));
+        if (!isBlank(opColumn) && !Identifiers.isSafe(opColumn)) {
+            errors.add("source.options.opColumn 含非法标识符: " + opColumn);
+        }
+    }
+
+    private static String optionText(Object value) {
+        return value == null ? null : String.valueOf(value).trim();
+    }
+
+    private static java.util.List<String> optionList(Object value) {
+        java.util.List<String> result = new java.util.ArrayList<String>();
+        if (value == null) {
+            return result;
+        }
+        if (value instanceof java.util.List) {
+            for (Object item : (java.util.List<?>) value) {
+                if (item != null && !String.valueOf(item).trim().isEmpty()) {
+                    result.add(String.valueOf(item).trim());
+                }
+            }
+        } else if (!String.valueOf(value).trim().isEmpty()) {
+            result.add(String.valueOf(value).trim());
+        }
+        return result;
     }
 
     /** 类型归一规则校验。 */

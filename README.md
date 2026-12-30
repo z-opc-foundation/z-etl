@@ -272,6 +272,7 @@ edges:
 | 类型串 | 族 | 干什么 | 关键 config |
 |---|---|---|---|
 | `jdbc.source` | 源 | 分页游标拉数 + SQL 下推 + 事件时间水位 + 复合游标断点续传 | `table/columns/where/orderBy/pageSize/eventTimeColumn/eventTimeType/maxOutOfOrderness/resume/pushdown` |
+| `cdc.source` | 源 | MySQL ROW binlog CDC（INSERT/UPDATE/DELETE → `__op`），按文件名+位点断点续传 | `dataSourceRef/database/table/tables/columns/opColumn/idleTimeoutMs/serverId/binlogFilename/binlogPosition/queueCapacity` |
 | `file.csv.source` | 源 | CSV 文件（表头 / 分隔符 / 引号可配；未声明列类型按内容推断） | `path/delimiter/quote/header/encoding/columns/columnTypes/skipRows/limit/eventTimeColumn` |
 | `file.json.source` | 源 | JSON 文件（`ndjson` 一行一个 / `json` 数组；`itemPath` 定位数组） | `path/format/itemPath/columns/columnTypes/encoding/eventTimeColumn` |
 | `file.xlsx.source` | 源 | Excel 第一张工作表（**零依赖**：JDK 自带 zip + StAX；日期样式还原成 Timestamp） | `path/sheet/header/columns/columnTypes` |
@@ -324,7 +325,7 @@ edges:
 | `interval.join` | 有状态 | **区间连接**（Flink IntervalJoin 口径）：两路按「关联键 + 事件时间之差 ≤ within」两两配对，每对只发一次；水位到期清理缓存 | `left/right/leftKey/rightKey/within/joinType/rightSuffix` |
 | `dim.join` | 有状态 | **维表关联**（Flink broadcast-state 口径）：右流即维表（同键替换**热更新**、只进状态不下传），声明 `ttl` 按水位过期陈旧条目，`select` 投影维表列 | `left/right/leftKey/rightKey/select/ttl/joinType` |
 | `cep.pattern` | 有状态 | **模式匹配**（Flink CEP 口径的保守子集）：单流步骤序列 + 次数量词（`times` 缺省 1 / `n` / `n,` / `n,m` / `*`（≡`0,` 任意次）/ `+`（≡`1,` 至少一次）——`*` 的步骤吃与不吃两条路径都活，每个循环长度都是合法匹配）+ 可选步骤（`optional` 0 或 1 次，跳过/吃到两条路径都活）+ 紧邻度（`strict` 声明在下一步上：中间插事件匹配即死，缺省宽松）+ 否定步骤（`notNext`：违禁事件一到匹配即死，不消费事件，拖尾的到流尾封口）+ `until` 终止条件（命中的事件不吃进该步，不销毁匹配）+ `within` 时间窗（水位过期清理）+ 流尾封口（剩余步骤全 optional/notNext/`*` 的匹配在 flush 时补产出）；产出行 = 最后事件的行 + 每步 `步骤名.列` 与 `步骤名#`；每键部分匹配上限防爆炸 | `keyBy/within/maxPartials/steps: [{name,expression,times,optional,strict,notNext,until}]` |
-| `jdbc.sink` | 汇 | 批量 upsert/insert（幂等键） | `table/batchSize/writeMode/columns/idempotencyKey` |
+| `jdbc.sink` | 汇 | 批量 upsert/insert/cdc（`cdc` 按 `opColumn` 分派 DELETE / upsert，操作列不落目标表） | `table/batchSize/writeMode/columns/opColumn/idempotencyKey` |
 | `file.csv.sink` | 汇 | 写 CSV 文件（表头 + 列顺序；可追加） | `path/columns/delimiter/quote/encoding/append` |
 | `file.json.sink` | 汇 | 写 JSON 文件（`ndjson` / `json` 数组两种形态） | `path/format/columns/encoding/append` |
 | `file.xlsx.sink` | 汇 | 写 Excel 文件（**零依赖**：zip + worksheet；时间列写回序列数 + 日期样式 ⇒ 用 xlsx 源读回来还是 Timestamp） | `path/sheetName/header/columns` |
@@ -603,15 +604,16 @@ mvn -o test              # 280 个用例（core 267 + web 13）
 | `z-dms` | 数据源管控（连接工厂 / 探活 / 变更推送） | 本仓只**消费** `DataSourceDef`，不自己管数据源生命周期 |
 | `z-schedule` | 定时调度 | 本仓不自造调度器，触发交 z-schedule |
 
-**明确不做**：流式 CDC、运行时事件流（产生即消费，归 z-mq —— 管道的「流式」指**记录级推送执行**，
+**明确不做**：通用流式事件平台（产生即消费归 z-mq —— 管道的「流式」指**记录级推送执行**，
 数据仍是存量与批量）、Kettle 级拖拽可视化、触发器方案、BPMN 化编排、分布式 master-worker
-（单机线程池起步）、自造调度器。
+（单机线程池起步）、自造调度器。**MySQL binlog CDC 增量源已支持**（`cdc.source` + JDBC 目标
+`writeMode: cdc`，按 `__binlog__` / `__binlog_file__` 位点断点续传；当前只做 MySQL ROW binlog，不做 Debezium / 全量快照切换）。
 
 ## 坐标与发版口径
 
-- `groupId` = `io.github.yuku123`，`parent` = `io.github.yuku123:z-boot-parent:1.2.2`，
-  版本走 `${revision}`（现 `1.0.0`）+ `flatten-maven-plugin`（oss 模式），`-Pcentral` profile **dormant**。
-- ✅ **已发布到 Maven Central**（2026-10-30）：`z-etl-core:1.0.0` / `z-etl-web:1.0.0`。
+- `groupId` = `io.github.yuku123`，`parent` = `io.github.yuku123:z-boot-parent:1.2.6`，
+  版本走 `${revision}`（现 `1.1.0`，1.1.0 起新增 MySQL binlog CDC 源）+ `flatten-maven-plugin`（oss 模式），`-Pcentral` profile **dormant**。
+- ✅ **历史发布**：Maven Central `z-etl-core:1.0.0` / `z-etl-web:1.0.0`（2026-10-30）；`1.1.0` 仅内部 Nexus / 本地 m2，不发中央。
   发版走 `mvn -Pcentral deploy`（**不要带 `-o`**，离线会静默跳过 publish goal），凭证与 gpg 口令在仓根 `.env`（不入库）。
 - ⚠️ `groupId` 口径的由来见根 pom 注释：卡面写的是 `com.zifang`，但同一句又要求「对齐 z-dms 的发版口径，
   先读 z-dms 的实际做法再定」——而 z-dms 仓本轮**尚未落地**（TASK-20261012-011 仍在 `pending/`），
@@ -631,7 +633,7 @@ mvn -o test              # 280 个用例（core 267 + web 13）
 | 任务 | 内容 | 状态 |
 |---|---|---|
 | TASK-20261012-011 / 012 | z-dms 仓骨架与形态 B 管控 | 未落地（本仓用 `DataSourceProvider` SPI 承接） |
-| TASK-20261012-014 | 增量手段：水位轮询 + 持久化断点续传（D3） | **已完成（2026-10-22）**：复合游标（`update_time` + 平局列 `id`，同秒多条不漏行）+ 页级提交推进水位（kill -9 后从断点续传）+ 游标越界明确失败不推进 + 时钟回拨滞留行可查可兜底（`overlap` 回溯窗口）；三项验收在本地 H2 实测通过，边界口径见 `_doc/005_testing/003_验收复跑-水位与断点续传.md`；binlog CDC 一行未写 |
+| TASK-20261012-014 | 增量手段：水位轮询 + 持久化断点续传（D3） | **已完成（2026-10-22）**：复合游标（`update_time` + 平局列 `id`，同秒多条不漏行）+ 页级提交推进水位（kill -9 后从断点续传）+ 游标越界明确失败不推进 + 时钟回拨滞留行可查可兜底（`overlap` 回溯窗口）；三项验收在本地 H2 实测通过，边界口径见 `_doc/005_testing/003_验收复跑-水位与断点续传.md`；**2026-12-30 补齐 binlog CDC 源**：`cdc.source`（MySQL ROW binlog → `__op` 行）+ `jdbc.sink writeMode=cdc` + `__binlog__`/`__binlog_file__` 位点续传，合成 binlog 事件 + H2 本地实测见 `_doc/005_testing/047_验收复跑-binlog-CDC增量同步.md`（未连真实 MySQL） |
 | TASK-20261012-015 | 转换深度：z-util-expr 行级 + z-script 沙箱（D4） | **已完成（2026-10-22）**：四类转换各一条真实规则端到端跑通 + 沙箱超时/越限拦截 + 重跑幂等；LUA/JS 硬拒绝；沙箱无内存配额与 Groovy 的 JDK 版本边界已记入 `_doc/001_arch/00-overview.md` §6 |
 | TASK-20261012-016 | 与 z-mq / z-lc 的分工成文进两仓 README（D5） | 未开始 |
 

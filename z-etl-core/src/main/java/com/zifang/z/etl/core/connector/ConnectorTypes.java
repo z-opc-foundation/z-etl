@@ -38,6 +38,12 @@ public final class ConnectorTypes {
         if (JDBC.equals(key)) {
             return OperatorType.JDBC_SOURCE;
         }
+        if ("cdc".equals(key) || "cdc.source".equals(key) || "binlog".equals(key)
+                || "binlog.source".equals(key) || "mysql.binlog".equals(key)
+                || "mysql.cdc".equals(key) || "binlog.cdc".equals(key)
+                || "mysql.binlog.source".equals(key)) {
+            return OperatorType.CDC_SOURCE;
+        }
         if ("csv".equals(key) || "file.csv".equals(key)) {
             return OperatorType.FILE_CSV_SOURCE;
         }
@@ -129,6 +135,9 @@ public final class ConnectorTypes {
                 break;
             case SCRIPT_SOURCE:
                 keys.add("script");
+                break;
+            case CDC_SOURCE:
+                keys.add("database");
                 break;
             case FILE_CSV_SINK:
             case FILE_JSON_SINK:

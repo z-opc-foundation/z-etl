@@ -1,5 +1,6 @@
 package com.zifang.z.etl.core.pipeline;
 
+import com.zifang.z.etl.core.connector.ConnectorTypes;
 import com.zifang.z.etl.core.job.ExpressionSpec;
 import com.zifang.z.etl.core.job.FieldMapping;
 import com.zifang.z.etl.core.job.JobDescriptor;
@@ -220,20 +221,34 @@ public class PipelineSpec {
 
         SourceSpec source = descriptor.getSource();
         if (source != null) {
-            PipelineNode node = new PipelineNode("source", OperatorType.JDBC_SOURCE);
+            OperatorType sourceType = ConnectorTypes.sourceType(source.effectiveType());
+            if (sourceType == null) {
+                sourceType = OperatorType.JDBC_SOURCE;
+            }
+            PipelineNode node = new PipelineNode("source", sourceType);
             Map<String, Object> config = node.getConfig();
-            config.put("dataSourceRef", source.getDataSourceRef());
-            config.put("table", source.getTable());
-            if (source.getColumns() != null && !source.getColumns().isEmpty()) {
-                config.put("columns", new ArrayList<String>(source.getColumns()));
+            if (sourceType == OperatorType.JDBC_SOURCE) {
+                config.put("dataSourceRef", source.getDataSourceRef());
+                config.put("table", source.getTable());
+                if (source.getColumns() != null && !source.getColumns().isEmpty()) {
+                    config.put("columns", new ArrayList<String>(source.getColumns()));
+                }
+                if (source.getWhere() != null && !source.getWhere().trim().isEmpty()) {
+                    config.put("where", source.getWhere().trim());
+                }
+                if (source.getOrderBy() != null && !source.getOrderBy().trim().isEmpty()) {
+                    config.put("orderBy", source.getOrderBy().trim());
+                }
+                config.put("pageSize", Integer.valueOf(source.getPageSize()));
+            } else {
+                if (source.getOptions() != null) {
+                    config.putAll(source.getOptions());
+                }
+                if (source.getDataSourceRef() != null) {
+                    config.put("dataSourceRef", source.getDataSourceRef());
+                }
+                config.put("pageSize", Integer.valueOf(source.getPageSize()));
             }
-            if (source.getWhere() != null && !source.getWhere().trim().isEmpty()) {
-                config.put("where", source.getWhere().trim());
-            }
-            if (source.getOrderBy() != null && !source.getOrderBy().trim().isEmpty()) {
-                config.put("orderBy", source.getOrderBy().trim());
-            }
-            config.put("pageSize", Integer.valueOf(source.getPageSize()));
 
             WatermarkSpec watermark = descriptor.getWatermark();
             String eventTimeColumn = null;
@@ -332,14 +347,28 @@ public class PipelineSpec {
 
         TargetSpec target = descriptor.getTarget();
         if (target != null) {
-            PipelineNode node = new PipelineNode("sink", OperatorType.JDBC_SINK);
+            OperatorType sinkType = ConnectorTypes.sinkType(target.effectiveType());
+            if (sinkType == null) {
+                sinkType = OperatorType.JDBC_SINK;
+            }
+            PipelineNode node = new PipelineNode("sink", sinkType);
             Map<String, Object> config = node.getConfig();
-            config.put("dataSourceRef", target.getDataSourceRef());
-            config.put("table", target.getTable());
-            config.put("batchSize", Integer.valueOf(target.getBatchSize()));
-            config.put("writeMode", target.getWriteMode());
-            if (target.getColumns() != null && !target.getColumns().isEmpty()) {
-                config.put("columns", new ArrayList<String>(target.getColumns()));
+            if (sinkType == OperatorType.JDBC_SINK) {
+                config.put("dataSourceRef", target.getDataSourceRef());
+                config.put("table", target.getTable());
+                config.put("batchSize", Integer.valueOf(target.getBatchSize()));
+                config.put("writeMode", target.getWriteMode());
+                if (target.getOpColumn() != null && !target.getOpColumn().trim().isEmpty()) {
+                    config.put("opColumn", target.getOpColumn().trim());
+                }
+                if (target.getColumns() != null && !target.getColumns().isEmpty()) {
+                    config.put("columns", new ArrayList<String>(target.getColumns()));
+                }
+            } else {
+                if (target.getOptions() != null) {
+                    config.putAll(target.getOptions());
+                }
+                config.put("batchSize", Integer.valueOf(target.getBatchSize()));
             }
             if (descriptor.getIdempotencyKey() != null && !descriptor.getIdempotencyKey().isEmpty()) {
                 config.put("idempotencyKey", new ArrayList<String>(descriptor.getIdempotencyKey()));

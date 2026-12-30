@@ -53,8 +53,12 @@ public final class ConnectorFactory {
             throw new IllegalArgumentException("未知的 source.type: " + spec.getType());
         }
         PipelineNode node = new PipelineNode("src", type);
-        node.setConfig(nodeConfig(spec.getOptions(), eventTimeColumn, eventTimeType,
-                tiebreakColumn, spec.effectiveType()));
+        Map<String, Object> config = nodeConfig(spec.getOptions(), eventTimeColumn, eventTimeType,
+                tiebreakColumn, spec.effectiveType());
+        if (spec.getDataSourceRef() != null && !config.containsKey("dataSourceRef")) {
+            config.put("dataSourceRef", spec.getDataSourceRef());
+        }
+        node.setConfig(config);
         Operator operator = OperatorFactory.create(node, provider, sandbox, messageBus);
         if (!(operator instanceof PullSource)) {
             throw new IllegalStateException("算子不是拉取式源: " + type.id());

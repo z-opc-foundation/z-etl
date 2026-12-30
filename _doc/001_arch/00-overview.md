@@ -93,7 +93,8 @@ DDL 见 `com.zifang.z.etl.core.engine.EtlSchema`（`CREATE TABLE IF NOT EXISTS`�
   实测 **JDK 8 ✓ / JDK 17 ✓ / JDK 23 ✗**（脚本里引用 JDK 类时报
   `Unsupported class file major version 67`）⇒ 运行 z-etl（含脚本清洗步骤）的 JDK 需 ≤ 17，
   或升级 z-script 的 Groovy 版本；
-- 不做分布式 master-worker，不做 CDC，不做可视化编辑器。
+- 不做分布式 master-worker，不做可视化编辑器。
+- **CDC 口径（2026-12-30 更新）**：已支持 MySQL ROW binlog 增量源（`cdc.source`，`BinaryLogClient` 阻塞消费 + `__binlog__`/`__binlog_file__` 位点续传）与 JDBC 目标 `writeMode: cdc`（DELETE 按幂等键删除，INSERT/UPDATE 幂等 upsert，操作列 `__op` 不落目标表）；不做通用流式事件平台、不做 Debezium / 全量快照切换。
 
 ## 7. 数据流管道（Flink 式，第二种玩法）
 

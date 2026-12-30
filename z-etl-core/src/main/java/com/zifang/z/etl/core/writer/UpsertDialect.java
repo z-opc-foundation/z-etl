@@ -86,6 +86,21 @@ public enum UpsertDialect {
         }
     }
 
+    /** 拼 delete 语句（writeMode=cdc 的 DELETE 分支用）。 */
+    public String deleteSql(String table, List<String> keyColumns) {
+        if (keyColumns == null || keyColumns.isEmpty()) {
+            throw new IllegalArgumentException("cdc delete 缺少幂等键列");
+        }
+        StringBuilder sb = new StringBuilder("DELETE FROM ").append(table).append(" WHERE ");
+        for (int i = 0; i < keyColumns.size(); i++) {
+            if (i > 0) {
+                sb.append(" AND ");
+            }
+            sb.append(keyColumns.get(i)).append(" = ?");
+        }
+        return sb.toString();
+    }
+
     /** 拼普通 insert 语句（writeMode=insert 时用）。 */
     public String insertSql(String table, List<String> columns) {
         return "INSERT INTO " + table + " (" + String.join(", ", columns) + ") VALUES ("

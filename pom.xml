@@ -75,7 +75,7 @@
         <z-meta.version>1.0.2</z-meta.version>
         <!-- 项目自身版本(CI-friendly 根,发版改这一处;flatten oss 模式在 process-resources
              把它写死进发布 pom)。首版号 = 1.0.0。 -->
-        <revision>1.0.0</revision>
+        <revision>1.1.0</revision>
         <z-util.version>1.2.19</z-util.version>
 
         <!-- 版本口径全部由 parent 下发(maven.compiler.source/target=8、UTF-8、
@@ -129,6 +129,12 @@
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-meta-api</artifactId>
                 <version>${z-meta.version}</version>
+            </dependency>
+            <!-- binlog CDC（MySQL ROW 事件流）。内部 Nexus maven-public 已回读可用。 -->
+            <dependency>
+                <groupId>com.zendesk</groupId>
+                <artifactId>mysql-binlog-connector-java</artifactId>
+                <version>0.31.0</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

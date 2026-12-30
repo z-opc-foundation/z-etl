@@ -105,6 +105,9 @@ public final class PipelineValidator {
                     throw new IllegalArgumentException("汇节点 " + node.getId() + " 不允许有出边");
                 }
             }
+            if (type == OperatorType.CDC_SOURCE) {
+                checkCdcSource(node);
+            }
             if (type == OperatorType.JDBC_SOURCE) {
                 List<String> pushdownErrors = checkSourcePushdown(node);
                 if (!pushdownErrors.isEmpty()) {
@@ -196,6 +199,43 @@ public final class PipelineValidator {
         }
 
         topologicalOrder(spec, index);
+    }
+
+    private static void checkCdcSource(PipelineNode node) {
+        if (node.string("dataSourceRef") == null) {
+            throw new IllegalArgumentException("cdc.source 节点 " + node.getId() + " 必须声明 config.dataSourceRef");
+        }
+        String database = node.string("database");
+        if (database == null || !Identifiers.isSafe(database)) {
+            throw new IllegalArgumentException("cdc.source 节点 " + node.getId()
+                    + " 必须声明合法的 config.database");
+        }
+        List<String> tables = node.strings("tables");
+        String single = node.string("table");
+        if (single != null) {
+            tables.add(single);
+        }
+        if (tables.isEmpty()) {
+            throw new IllegalArgumentException("cdc.source 节点 " + node.getId()
+                    + " 必须声明 config.table 或 config.tables");
+        }
+        for (String table : tables) {
+            if (!Identifiers.isSafeQualifiedName(table)) {
+                throw new IllegalArgumentException("cdc.source 节点 " + node.getId()
+                        + " 的 table 含非法标识符: " + table);
+            }
+        }
+        for (String column : node.strings("columns")) {
+            if (!Identifiers.isSafe(column)) {
+                throw new IllegalArgumentException("cdc.source 节点 " + node.getId()
+                        + " 的 columns 含非法标识符: " + column);
+            }
+        }
+        String opColumn = node.string("opColumn");
+        if (opColumn != null && !Identifiers.isSafe(opColumn)) {
+            throw new IllegalArgumentException("cdc.source 节点 " + node.getId()
+                    + " 的 opColumn 含非法标识符: " + opColumn);
+        }
     }
 
     /**

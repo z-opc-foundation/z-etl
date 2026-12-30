@@ -54,6 +54,7 @@ public final class SinkOperators {
             }
             spec.setBatchSize(node.integer("batchSize", 200));
             spec.setWriteMode(node.string("writeMode", "upsert"));
+            spec.setOpColumn(node.string("opColumn", "__op"));
             List<String> columns = node.strings("columns");
             if (!columns.isEmpty()) {
                 spec.setColumns(columns);

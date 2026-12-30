@@ -28,6 +28,7 @@ public class EtlOperatorController {
 
     static {
         DESC.put("jdbc.source", "关系库源：分页游标拉数 + SQL 下推 + 事件时间水位 + 断点续传");
+        DESC.put("cdc.source", "MySQL binlog CDC 源：ROW 事件流（INSERT/UPDATE/DELETE）+ 位点续传");
         DESC.put("file.csv.source", "CSV 文件源（表头/分隔符/引号可配，列类型按内容推断）");
         DESC.put("file.json.source", "JSON 文件源（ndjson 一行一个 / json 数组 + itemPath 定位）");
         DESC.put("file.xlsx.source", "Excel 第一张工作表（零依赖，日期样式还原成 Timestamp）");

@@ -39,6 +39,11 @@
             <groupId>org.yaml</groupId>
             <artifactId>snakeyaml</artifactId>
         </dependency>
+        <!-- binlog CDC：MySQL ROW binlog 消费（BinaryLogClient）。 -->
+        <dependency>
+            <groupId>com.zendesk</groupId>
+            <artifactId>mysql-binlog-connector-java</artifactId>
+        </dependency>
         <!-- Spring 只作为容器面（core 不含 @ComponentScan，不自带启动器） -->
         <dependency>
             <groupId>org.springframework</groupId>

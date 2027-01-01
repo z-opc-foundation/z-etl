@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <ol>
  *   <li><b>字段映射</b>：{@code id → order_id} 改名 + 落库类型声明。</li>
  *   <li><b>SQL pushdown</b>：过滤下推（{@code status = 1}）+ 聚合下推（{@code GROUP BY} + 聚合）。</li>
- *   <li><b>行级表达式</b>：EL（z-util-expr）算状态文案；GROOVY（z-script 沙箱）算含税金额。</li>
+ *   <li><b>行级表达式</b>：ZLANG（z-util-expr-zlang）算状态文案；GROOVY（z-script 沙箱）算含税金额。</li>
  *   <li><b>类型归一</b>：链尾统一校类型（LONG）与定点小数位（scale 2）。</li>
  * </ol>
  *
@@ -93,9 +93,9 @@ class TransformPipelineEndToEndTest {
                 "order_id", Long.valueOf(1L), "status");
         assertEquals(Long.valueOf(1L), status, "status 应归一成 LONG");
 
-        // —— ③ 行级表达式：EL 算文案、GROOVY 沙箱算含税金额（BigDecimal 精确，无浮点尾数）
+        // —— ③ 行级表达式：ZLANG 算文案、GROOVY 沙箱算含税金额（BigDecimal 精确，无浮点尾数）
         assertEquals("PAID", EtlTestFixtures.valueOf(fixtures.target(), "etl_trade_order_transformed",
-                "order_id", Long.valueOf(1L), "status_text"), "EL 表达式应算出状态文案");
+                "order_id", Long.valueOf(1L), "status_text"), "ZLANG 表达式应算出状态文案");
         BigDecimal gross = (BigDecimal) EtlTestFixtures.valueOf(fixtures.target(), "etl_trade_order_transformed",
                 "order_id", Long.valueOf(1L), "gross_amount");
         assertEquals(0, new BigDecimal("114.13").compareTo(gross), "含税金额应为 101.00 * 1.13 = 114.13");
@@ -185,7 +185,7 @@ class TransformPipelineEndToEndTest {
             // 字段映射：id → order_id
             assertEquals(Long.valueOf(7L), out.get("order_id"), "id 应映射为 order_id");
             // 行级表达式
-            assertEquals("PAID", out.get("status_text"), "EL 表达式应产出状态文案");
+            assertEquals("PAID", out.get("status_text"), "ZLANG 表达式应产出状态文案");
             assertEquals(0, new BigDecimal("114.130000").compareTo((BigDecimal) out.get("gross_amount")),
                     "GROOVY 沙箱应产出 BigDecimal 含税金额");
             // 脚本沙箱

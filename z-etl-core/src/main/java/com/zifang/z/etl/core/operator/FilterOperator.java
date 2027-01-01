@@ -7,7 +7,7 @@ import com.zifang.z.etl.core.runtime.Output;
 import com.zifang.z.etl.core.runtime.OutputTag;
 import com.zifang.z.etl.core.runtime.Record;
 import com.zifang.z.etl.core.transform.ScriptSandbox;
-import com.zifang.util.expr.el.ElEvaluator;
+import com.zifang.util.zlang.ZEvaluator;
 
 import java.util.Map;
 
@@ -16,7 +16,7 @@ import java.util.Map;
  *
  * <p>两个执行器（与表达式算子同口径）：
  * <ul>
- *   <li>{@code EL}（默认）：z-util-expr 的自研 EL，无任意代码执行；</li>
+ *   <li>{@code ZLANG}（默认）：z-util-expr-zlang 的 ZLang 表达式模式，无任意代码执行；</li>
  *   <li>{@code GROOVY}：z-script 沙箱（编译期 AST 黑名单 + 墙钟超时）。</li>
  * </ul>
  *
@@ -35,7 +35,7 @@ public class FilterOperator implements Operator {
     private long timeoutMs;
     private boolean negated;
     private OutputTag rejectedTag;
-    private ElEvaluator elEvaluator;
+    private ZEvaluator zlangEvaluator;
 
     public FilterOperator(PipelineNode node, ScriptSandbox sandbox) {
         this.node = node;
@@ -51,15 +51,15 @@ public class FilterOperator implements Operator {
         if (expression == null) {
             throw new IllegalArgumentException("filter 节点 " + node.getId() + " 缺少 expression");
         }
-        engine = node.string("engine", "EL").toUpperCase();
+        engine = node.string("engine", "ZLANG").toUpperCase();
         timeoutMs = node.longValue("timeoutMs", 2000L);
         negated = node.bool("negated", false);
         String rejectedTo = node.string("rejectedTo");
         if (rejectedTo != null) {
             rejectedTag = new OutputTag(rejectedTo);
         }
-        if ("EL".equals(engine)) {
-            elEvaluator = new ElEvaluator();
+        if ("ZLANG".equals(engine)) {
+            zlangEvaluator = new ZEvaluator();
         } else if ("GROOVY".equals(engine) && sandbox == null) {
             throw new IllegalArgumentException("filter 节点 " + node.getId() + " 指定了 GROOVY 引擎，但没有沙箱执行器");
         }
@@ -79,11 +79,11 @@ public class FilterOperator implements Operator {
         }
     }
 
-    /** 求值：EL 或沙箱 GROOVY；失败抛异常（不静默当 false）。 */
+    /** 求值：ZLANG 或沙箱 GROOVY；失败抛异常（不静默当 false）。 */
     private Object evaluate(Map<String, Object> row) {
         try {
-            if ("EL".equals(engine)) {
-                return elEvaluator.eval(expression, row);
+            if ("ZLANG".equals(engine)) {
+                return zlangEvaluator.eval(expression, row);
             }
             if ("GROOVY".equals(engine)) {
                 return sandbox.evalGroovy(expression, row, timeoutMs);

@@ -43,7 +43,7 @@ class NodeMetricsTest {
                 + "    type: map\n"
                 + "    config:\n"
                 + "      columns:\n"
-                + "        - {name: doubled, engine: EL, expression: \"amount * 2\"}\n"
+                + "        - {name: doubled, engine: ZLANG, expression: \"amount * 2\"}\n"
                 + "  - id: sink\n"
                 + "    type: collect.sink\n"
                 + "edges:\n"

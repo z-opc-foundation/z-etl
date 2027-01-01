@@ -8,7 +8,7 @@ import com.zifang.z.etl.core.runtime.OutputTag;
 import com.zifang.z.etl.core.runtime.Record;
 import com.zifang.z.etl.core.transform.ScriptSandbox;
 import com.zifang.z.etl.core.util.RowValues;
-import com.zifang.util.expr.el.ElEvaluator;
+import com.zifang.util.zlang.ZEvaluator;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -61,7 +61,7 @@ public class AssertOperator implements Operator {
     private String expression;
     private String engine;
     private long timeoutMs;
-    private ElEvaluator elEvaluator;
+    private ZEvaluator zlangEvaluator;
 
     private Map<String, double[]> inRange = new LinkedHashMap<String, double[]>();
     private Map<String, Set<Object>> allowedValues = new LinkedHashMap<String, Set<Object>>();
@@ -107,11 +107,11 @@ public class AssertOperator implements Operator {
         }
 
         expression = node.string("expression");
-        engine = node.string("engine", "EL").toUpperCase();
+        engine = node.string("engine", "ZLANG").toUpperCase();
         timeoutMs = node.longValue("timeoutMs", 2000L);
         if (expression != null) {
-            if ("EL".equals(engine)) {
-                elEvaluator = new ElEvaluator();
+            if ("ZLANG".equals(engine)) {
+                zlangEvaluator = new ZEvaluator();
             } else if ("GROOVY".equals(engine) && sandbox == null) {
                 throw new IllegalArgumentException("assert 节点 " + node.getId()
                         + " 指定了 GROOVY 引擎，但没有沙箱执行器");
@@ -233,11 +233,11 @@ public class AssertOperator implements Operator {
         return null;
     }
 
-    /** 表达式求值（EL / 沙箱 GROOVY）；失败抛异常（不静默当合规）。 */
+    /** 表达式求值（ZLANG / 沙箱 GROOVY）；失败抛异常（不静默当合规）。 */
     private Object evaluate(Map<String, Object> row) {
         try {
-            if ("EL".equals(engine)) {
-                return elEvaluator.eval(expression, row);
+            if ("ZLANG".equals(engine)) {
+                return zlangEvaluator.eval(expression, row);
             }
             if ("GROOVY".equals(engine)) {
                 return sandbox.evalGroovy(expression, row, timeoutMs);

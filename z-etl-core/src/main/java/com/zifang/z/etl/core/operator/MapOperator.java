@@ -18,7 +18,7 @@ import com.zifang.util.core.lang.StringUtil;
 /**
  * 映射算子：行级表达式产出新列。
  *
- * <p>复用旧引擎那套已验收的 {@link ExpressionTransformer}（EL / GROOVY 沙箱、类型归一、
+ * <p>复用旧引擎那套已验收的 {@link ExpressionTransformer}（ZLANG / GROOVY 沙箱、类型归一、
  * 失败带步骤名）⇒ 新旧引擎的表达式口径完全一致，不出现「同一个表达式两种结果」。
  *
  * <pre>

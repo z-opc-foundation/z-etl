@@ -1,6 +1,6 @@
 package com.zifang.z.etl.core.transform;
 
-import com.zifang.z.script.engine.sandbox.ElSandbox;
+import com.zifang.z.script.engine.sandbox.ZLangSandbox;
 import com.zifang.z.script.engine.sandbox.GroovySandbox;
 import com.zifang.z.script.engine.sandbox.SandboxExecutor;
 import com.zifang.z.script.engine.sandbox.SandboxPolicy;
@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 
 /**
- * z-script 沙箱封装（Groovy / EL 两个执行器 + 墙钟超时）。
+ * z-script 沙箱封装（Groovy / ZLang 两个执行器 + 墙钟超时）。
  *
  * <p>为什么引擎侧要再包一层：
  * <ul>
@@ -34,8 +34,8 @@ public class ScriptSandbox implements AutoCloseable {
     /** Groovy 沙箱（编译期 AST 黑名单 + {@code @ThreadInterrupt}）。 */
     private final GroovySandbox groovy;
 
-    /** EL 沙箱（Spring SpEL + {@code SimpleEvaluationContext}）。 */
-    private final ElSandbox el;
+    /** ZLang 表达式沙箱（表达式模式 + 宿主访问隔离）。 */
+    private final ZLangSandbox zlang;
 
     public ScriptSandbox() {
         this(SandboxPolicy.defaultPolicy());
@@ -44,7 +44,7 @@ public class ScriptSandbox implements AutoCloseable {
     public ScriptSandbox(SandboxPolicy policy) {
         this.executor = new SandboxExecutor(2);
         this.groovy = new GroovySandbox(policy);
-        this.el = new ElSandbox();
+        this.zlang = new ZLangSandbox();
     }
 
     /**
@@ -65,18 +65,18 @@ public class ScriptSandbox implements AutoCloseable {
     }
 
     /**
-     * 执行 EL（SpEL）表达式（沙箱内）。
+     * 执行 ZLang 表达式（沙箱内）。
      *
      * @param code      表达式文本
      * @param bindings  变量绑定（行内容）
      * @param timeoutMs 墙钟超时（毫秒）
      * @return 求值结果
      */
-    public Object evalEl(final String code, final Map<String, Object> bindings, long timeoutMs) {
+    public Object evalZlang(final String code, final Map<String, Object> bindings, long timeoutMs) {
         return executor.execute(new Callable<Object>() {
             @Override
             public Object call() {
-                return el.eval(code, bindings);
+                return zlang.eval(code, bindings);
             }
         }, timeoutMs);
     }

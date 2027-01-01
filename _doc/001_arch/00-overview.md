@@ -40,8 +40,8 @@ z-dms DataSourceDef ──(DataSourceProvider)──► 源库
                                                 │  Map<列,值>
                     字段映射（改名 + 落库类型）
                                                 │  Map<目标列,值>
-                    行级表达式（z-util-expr EL / GROOVY 沙箱）
-                    脚本沙箱（z-script：GROOVY / EL，超时 + 产出上限）
+                    行级表达式（z-util-expr-zlang ZLANG / GROOVY 沙箱）
+                    脚本沙箱（z-script：GROOVY / ZLANG，超时 + 产出上限）
                     类型归一（链尾收口：类型 + 定点小数位 + 空值策略）
                                                 │  Map<目标列,值>
                     JdbcUpsertWriter（按幂等键 upsert）
@@ -76,8 +76,8 @@ DDL 见 `com.zifang.z.etl.core.engine.EtlSchema`（`CREATE TABLE IF NOT EXISTS`�
 | 水位 | 引擎层自建（`etl_job_checkpoint`） | 五个零件面无位点概念；`maxRows` 是静默截断不是水位（notes §9.6.1 E2 / E5） |
 | 对账 | 两侧整表扫，行数 + 键多重集校验和 | 与顺序无关的校验和能同时抓住漏行与重行 |
 | 标识符 | 全过 `Identifiers.require()` 白名单 | 表名/列名只能拼进 SQL 文本，注入面在名字域（notes §9.1.1） |
-| 行级表达式引擎 | `EL`（z-util-expr）默认；`GROOVY` 走 **z-script 沙箱** | z-util-expr 的裸 `GroovyExecutor` 无沙箱（=RCE），不用；EL 算术走 double，金额用它会失真 |
-| 脚本沙箱 | z-script `GroovySandbox`（默认）/ `ElSandbox`，**LUA 硬拒绝** | TASK-010 实测：LUA 无沙箱无超时、`os.execute` 可逃逸；Groovy/EL 有 AST 黑名单 + 墙钟超时 |
+| 行级表达式引擎 | `ZLANG`（z-util-expr-zlang）默认；`GROOVY` 走 **z-script 沙箱** | z-util-expr-groovy 的裸 `GroovyExecutor` 无沙箱（=RCE），不用；ZLANG 表达式算术走 double，金额用它会失真 |
+| 脚本沙箱 | z-script `GroovySandbox`（默认）/ `ZLangSandbox`，**LUA 硬拒绝** | TASK-010 实测：LUA 无沙箱无超时、`os.execute` 可逃逸；Groovy/ZLANG 有策略白名单 + 墙钟超时 |
 | SQL 下推 | 过滤 + 列裁剪 + 聚合（`GROUP BY` + 函数白名单） | 把计算推到源库；聚合表达式无法参数绑定 ⇒ 只放行「函数白名单 + 标识符白名单」的组合 |
 | 调度 | 不自造 | 触发交 z-schedule（需求 008「不包含」） |
 
@@ -111,7 +111,7 @@ DDL 见 `com.zifang.z.etl.core.engine.EtlSchema`（`CREATE TABLE IF NOT EXISTS`�
   （tumbling/sliding/session/global + allowedLateness 迟到重发）/ dedup / join / 三种 sink。
 - **状态**：`HeapStateBackend` 的键控状态（ValueState/ListState/MapState，`setCurrentKey` 口径
   对齐 Flink），跑完快照进 `PipelineStateStore`，下轮恢复。
-- **优化**：`PlanOptimizer` 固定规则循环 —— 过滤下推（只推显式 `sql`，EL/GROOVY 不翻译不猜）/
+- **优化**：`PlanOptimizer` 固定规则循环 —— 过滤下推（只推显式 `sql`，ZLANG/GROOVY 不翻译不猜）/
   相邻 map 合并 / 死节点摘除；`explain()` 出文本计划；**投影下推刻意不做**（列引用静态不可知）。
 - **兼容**：旧 `JobDescriptor` 一行编译成等价线性管道（`PipelineSpec.fromJobDescriptor`），
   端到端落表与旧引擎逐字段一致（`PipelineEndToEndTest` 验收）。

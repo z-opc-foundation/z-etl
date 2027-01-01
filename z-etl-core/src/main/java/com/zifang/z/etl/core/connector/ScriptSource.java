@@ -60,7 +60,7 @@ public class ScriptSource extends AbstractPullSource {
         columnName = node.string("name", "value");
         timeoutMs = node.longValue("timeoutMs", 2000L);
         maxOutputChars = node.integer("maxOutputChars", 65536);
-        if (!"GROOVY".equals(engine) && !"EL".equals(engine)) {
+        if (!"GROOVY".equals(engine) && !"ZLANG".equals(engine)) {
             throw new IllegalArgumentException("script.source 节点 " + node.getId() + " 的引擎不支持: " + engine
                     + "（LUA 执行器无沙箱无超时、实测可逃逸 ⇒ 硬拒绝）");
         }
@@ -80,7 +80,7 @@ public class ScriptSource extends AbstractPullSource {
             if ("GROOVY".equals(engine)) {
                 value = sandbox.evalGroovy(script, bindings, timeoutMs);
             } else {
-                value = sandbox.evalEl(script, bindings, timeoutMs);
+                value = sandbox.evalZlang(script, bindings, timeoutMs);
             }
         } catch (com.zifang.z.script.engine.sandbox.ScriptTimeoutException e) {
             throw new IllegalStateException("script.source 节点 " + node.getId() + " 执行超时("

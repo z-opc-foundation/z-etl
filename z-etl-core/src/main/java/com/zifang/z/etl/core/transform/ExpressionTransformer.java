@@ -1,7 +1,7 @@
 package com.zifang.z.etl.core.transform;
 
 import com.zifang.z.etl.core.job.ExpressionSpec;
-import com.zifang.util.expr.el.ElEvaluator;
+import com.zifang.util.zlang.ZEvaluator;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,7 +12,7 @@ import java.util.Map;
  *
  * <p>两个引擎：
  * <ul>
- *   <li>{@code EL}（默认）：z-util-expr 的 {@link ElEvaluator}（自研 SpEL 子集，无任意代码执行）。
+ *   <li>{@code ZLANG}（默认）：z-util-expr-zlang 的 {@link ZEvaluator}（ZLang 表达式模式，无任意代码执行）。
  *       ⚠️ 它的算术走 double ⇒ 金额用它会失真（{@code 100.00*1.13 = 112.99999999999999}），
  *       金额场景请用 {@code GROOVY} 引擎或后续的类型归一收口。</li>
  *   <li>{@code GROOVY}：**走 z-script 的 GroovySandbox**（不是 z-util-expr 的裸 GroovyExecutor ——
@@ -55,8 +55,8 @@ public class ExpressionTransformer implements RowTransformer {
     private Object evaluate(ExpressionSpec spec, Map<String, Object> row, String step) {
         String engine = spec.effectiveEngine();
         try {
-            if (ExpressionSpec.ENGINE_EL.equals(engine)) {
-                return new ElEvaluator().eval(spec.getExpression(), row);
+            if (ExpressionSpec.ENGINE_ZLANG.equals(engine)) {
+                return new ZEvaluator().eval(spec.getExpression(), row);
             }
             if (ExpressionSpec.ENGINE_GROOVY.equals(engine)) {
                 if (sandbox == null) {

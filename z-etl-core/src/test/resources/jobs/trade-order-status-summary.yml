@@ -17,7 +17,7 @@ job:
       - {source: total_amount, target: total_amount, type: BIGDECIMAL}
     expressions:
       - name: avg_amount
-        engine: EL
+        engine: ZLANG
         expression: "total_amount / order_cnt"
         type: BIGDECIMAL
     typeNormalizations:

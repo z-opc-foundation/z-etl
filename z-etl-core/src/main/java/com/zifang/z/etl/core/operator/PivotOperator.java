@@ -28,7 +28,7 @@ import java.util.Map;
  *     fn: SUM                  # SUM/COUNT/AVG/MIN/MAX/FIRST/LAST（缺省 SUM）
  *     columns: ["2026-01", "2026-02"]   # 可选：显式列序；缺省按首次出现序
  *     columnPrefix: m          # 可选：透视值派生列名加前缀（值 1 → 列 m1；
- *                              #   数字值不带前缀会产出 EL 引用不了的裸数字列名；
+ *                              #   数字值不带前缀会产出 ZLANG 引用不了的裸数字列名；
  *                              #   显式 columns 声明不受影响）
  * </pre>
  *
@@ -104,7 +104,7 @@ public class PivotOperator implements Operator {
     public void flush(Output output) {
         // 列序：显式声明优先；缺省按首次出现序。
         // 匹配键 = 透视值文本（与显式声明同名即并轨）；输出列名 = 声明原名，
-        // 派生列加 columnPrefix（数字透视值不加前缀会产出 EL 引用不了的裸数字列名）。
+        // 派生列加 columnPrefix（数字透视值不加前缀会产出 ZLANG 引用不了的裸数字列名）。
         Map<String, String> keyToName = new LinkedHashMap<String, String>();
         for (String declared : declaredColumns) {
             if (!keyToName.containsKey(declared)) {

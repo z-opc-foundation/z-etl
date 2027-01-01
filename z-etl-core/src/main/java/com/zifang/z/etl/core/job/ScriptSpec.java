@@ -7,8 +7,8 @@ package com.zifang.z.etl.core.job;
  * <ul>
  *   <li>{@code GROOVY}（默认）—— z-script {@code GroovySandbox}：编译期 AST 黑名单
  *       （禁 import / 禁危险接收者 / 禁危险方法名）+ 墙钟超时（{@code @ThreadInterrupt} 打断死循环）。</li>
- *   <li>{@code EL} —— z-script {@code ElSandbox}：Spring SpEL + {@code SimpleEvaluationContext}
- *       （禁类型引用 / 禁构造器 / 禁 Bean 引用），同样受墙钟超时约束。</li>
+ *   <li>{@code ZLANG} —— z-script {@code ZLangSandbox}：ZLang 表达式模式 + 沙箱
+ *       （禁类型引用 / 禁构造器 / 禁宿主 bean 反射），同样受墙钟超时约束。</li>
  *   <li>{@code LUA} —— **硬拒绝**：z-script 的 Lua 执行器**完全没有沙箱**，
  *       实测 {@code os.execute} 可逃逸、且无超时 ⇒ 不能作为清洗步骤的执行器。</li>
  *   <li>{@code SQL} —— 本仓不接（清洗脚本走表达式/脚本两种执行器即可）。</li>
@@ -24,8 +24,8 @@ public class ScriptSpec {
 
     /** GROOVY 引擎（z-script 沙箱，默认）。 */
     public static final String ENGINE_GROOVY = "GROOVY";
-    /** EL 引擎（z-script SpEL 沙箱）。 */
-    public static final String ENGINE_EL = "EL";
+    /** ZLang 表达式引擎（z-script ZLang 沙箱）。 */
+    public static final String ENGINE_ZLANG = "ZLANG";
 
     /** 默认墙钟超时（毫秒）。 */
     public static final long DEFAULT_TIMEOUT_MS = 2000L;
@@ -36,7 +36,7 @@ public class ScriptSpec {
     /** 输出列名。 */
     private String name;
 
-    /** 引擎：{@link #ENGINE_GROOVY}（默认）/ {@link #ENGINE_EL}。 */
+    /** 引擎：{@link #ENGINE_GROOVY}（默认）/ {@link #ENGINE_ZLANG}。 */
     private String engine = ENGINE_GROOVY;
 
     /** 脚本原文。 */

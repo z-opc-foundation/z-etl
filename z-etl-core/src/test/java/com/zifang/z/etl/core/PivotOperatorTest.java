@@ -146,7 +146,7 @@ class PivotOperatorTest {
     }
 
     @Test
-    @DisplayName("columnPrefix：数字透视值派生列名加前缀（m1/m2 可被 EL 引用）；显式 columns 不受影响")
+    @DisplayName("columnPrefix：数字透视值派生列名加前缀（m1/m2 可被 ZLANG 引用）；显式 columns 不受影响")
     void columnPrefix() throws Exception {
         PipelineRunResult result = run(""
                 + "name: pivot-prefix\n"

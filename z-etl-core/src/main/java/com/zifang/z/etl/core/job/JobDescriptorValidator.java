@@ -280,9 +280,9 @@ public final class JobDescriptorValidator {
                 errors.add("transform.expressions[" + spec.getName() + "] 缺表达式");
             }
             String engine = spec.effectiveEngine();
-            if (!ExpressionSpec.ENGINE_EL.equals(engine) && !ExpressionSpec.ENGINE_GROOVY.equals(engine)) {
+            if (!ExpressionSpec.ENGINE_ZLANG.equals(engine) && !ExpressionSpec.ENGINE_GROOVY.equals(engine)) {
                 errors.add("transform.expressions[" + spec.getName() + "] 引擎不支持: " + spec.getEngine()
-                        + "（可用: " + ExpressionSpec.ENGINE_EL + " / " + ExpressionSpec.ENGINE_GROOVY
+                        + "（可用: " + ExpressionSpec.ENGINE_ZLANG + " / " + ExpressionSpec.ENGINE_GROOVY
                         + "；LUA 无沙箱可逃逸、JS 模块无 JS 引擎 ⇒ 硬拒绝）");
             }
             if (!isBlank(spec.getType()) && !TypeNames.isKnown(spec.getType())) {
@@ -309,9 +309,9 @@ public final class JobDescriptorValidator {
                 errors.add("transform.scripts[" + spec.getName() + "] 缺脚本文本");
             }
             String engine = spec.effectiveEngine();
-            if (!ScriptSpec.ENGINE_GROOVY.equals(engine) && !ScriptSpec.ENGINE_EL.equals(engine)) {
+            if (!ScriptSpec.ENGINE_GROOVY.equals(engine) && !ScriptSpec.ENGINE_ZLANG.equals(engine)) {
                 errors.add("transform.scripts[" + spec.getName() + "] 引擎不支持: " + spec.getEngine()
-                        + "（可用: " + ScriptSpec.ENGINE_GROOVY + " / " + ScriptSpec.ENGINE_EL
+                        + "（可用: " + ScriptSpec.ENGINE_GROOVY + " / " + ScriptSpec.ENGINE_ZLANG
                         + "；LUA 执行器无沙箱无超时、实测可逃逸 ⇒ 硬拒绝）");
             }
             if (spec.getTimeoutMs() != null && spec.getTimeoutMs().longValue() <= 0L) {

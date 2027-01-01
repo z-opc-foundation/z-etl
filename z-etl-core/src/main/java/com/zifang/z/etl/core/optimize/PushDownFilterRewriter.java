@@ -12,13 +12,13 @@ import java.util.List;
  *
  * <p>口径（照抄 DataFusion 的 {@code PushDownFilter}，但**保守得多**）：
  * <ul>
- *   <li>filter 节点要显式带 {@code config.sql}（SQL 谓词原文）—— EL/GROOVY 表达式
+ *   <li>filter 节点要显式带 {@code config.sql}（SQL 谓词原文）—— ZLANG/GROOVY 表达式
  *       不是 SQL，引擎**不猜**、不翻译，翻译错了就是数据事故；</li>
  *   <li>从 filter 往上溯到 {@code jdbc.source} 的链上，只许「行保持」算子
  *       （filter / map / script(落列) / type.normalize）—— {@code field.mapping} 会改名丢列，
  *       链上有它就不推；</li>
  *   <li>推成功后把 filter 节点的 {@code sql} 摘掉（避免重复下推），
- *       EL 表达式仍留在链上（重复过滤无害，语义等价）。</li>
+ *       ZLANG 表达式仍留在链上（重复过滤无害，语义等价）。</li>
  * </ul>
  *
  * @author zifang

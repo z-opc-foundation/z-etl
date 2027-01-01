@@ -10,7 +10,7 @@ import com.zifang.z.etl.core.runtime.Record;
 import com.zifang.z.etl.core.runtime.StateBackend;
 import com.zifang.z.etl.core.transform.ScriptSandbox;
 import com.zifang.z.etl.core.util.Durations;
-import com.zifang.util.expr.el.ElEvaluator;
+import com.zifang.util.zlang.ZEvaluator;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -145,13 +145,13 @@ public class CepPatternOperator implements Operator {
             if (spec.until != null && spec.until.isEmpty()) {
                 spec.until = null;
             }
-            spec.engine = item.get("engine") == null ? "EL" : String.valueOf(item.get("engine")).toUpperCase();
+            spec.engine = item.get("engine") == null ? "ZLANG" : String.valueOf(item.get("engine")).toUpperCase();
             spec.timeoutMs = item.get("timeoutMs") == null ? 2000L
                     : Long.parseLong(String.valueOf(item.get("timeoutMs")).trim());
-            if ("EL".equals(spec.engine)) {
-                spec.el = new ElEvaluator();
+            if ("ZLANG".equals(spec.engine)) {
+                spec.zlang = new ZEvaluator();
                 if (spec.until != null) {
-                    spec.untilEl = new ElEvaluator();
+                    spec.untilEl = new ZEvaluator();
                 }
             } else if ("GROOVY".equals(spec.engine) && sandbox == null) {
                 throw new IllegalArgumentException("cep.pattern 节点 " + node.getId()
@@ -442,12 +442,12 @@ public class CepPatternOperator implements Operator {
         return true;
     }
 
-    /** 步骤条件求值（EL 缺省；GROOVY 走沙箱；LUA/JS 无沙箱 ⇒ 硬拒绝）。 */
+    /** 步骤条件求值（ZLANG 缺省；GROOVY 走沙箱；LUA/JS 无沙箱 ⇒ 硬拒绝）。 */
     private boolean matches(StepSpec step, Map<String, Object> row) {
         Object value;
         try {
-            if ("EL".equals(step.engine)) {
-                value = step.el.eval(step.expression, row);
+            if ("ZLANG".equals(step.engine)) {
+                value = step.zlang.eval(step.expression, row);
             } else if ("GROOVY".equals(step.engine)) {
                 value = sandbox.evalGroovy(step.expression, row, step.timeoutMs);
             } else {
@@ -470,7 +470,7 @@ public class CepPatternOperator implements Operator {
         }
         Object value;
         try {
-            if ("EL".equals(step.engine)) {
+            if ("ZLANG".equals(step.engine)) {
                 value = step.untilEl.eval(step.until, row);
             } else if ("GROOVY".equals(step.engine)) {
                 value = sandbox.evalGroovy(step.until, row, step.timeoutMs);
@@ -606,8 +606,8 @@ public class CepPatternOperator implements Operator {
         private boolean strict;
         private boolean notNext;
         private String until;
-        private ElEvaluator el;
-        private ElEvaluator untilEl;
+        private ZEvaluator zlang;
+        private ZEvaluator untilEl;
     }
 
     /** 一个步骤的已匹配事件（可序列化 ⇒ 能进检查点）。 */

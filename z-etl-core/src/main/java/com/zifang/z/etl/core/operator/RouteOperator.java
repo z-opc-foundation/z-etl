@@ -7,7 +7,7 @@ import com.zifang.z.etl.core.runtime.Output;
 import com.zifang.z.etl.core.runtime.OutputTag;
 import com.zifang.z.etl.core.runtime.Record;
 import com.zifang.z.etl.core.transform.ScriptSandbox;
-import com.zifang.util.expr.el.ElEvaluator;
+import com.zifang.util.zlang.ZEvaluator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +35,7 @@ import com.zifang.util.core.lang.StringUtil;
  *     fallback: dead
  * </pre>
  *
- * <p>表达式引擎与 filter 同口径：{@code EL}（默认）/ {@code GROOVY}（沙箱），
+ * <p>表达式引擎与 filter 同口径：{@code ZLANG}（默认）/ {@code GROOVY}（沙箱），
  * 可按条声明 {@code engine} / {@code timeoutMs}。
  *
  * @author zifang
@@ -47,7 +47,7 @@ public class RouteOperator implements Operator {
 
     private final List<Rule> rules = new ArrayList<Rule>();
     private OutputTag fallbackTag;
-    private ElEvaluator elEvaluator;
+    private ZEvaluator zlangEvaluator;
     private OperatorContext context;
 
     public RouteOperator(PipelineNode node, ScriptSandbox sandbox) {
@@ -58,7 +58,7 @@ public class RouteOperator implements Operator {
     @Override
     public void open(OperatorContext ctx) {
         this.context = ctx;
-        elEvaluator = new ElEvaluator();
+        zlangEvaluator = new ZEvaluator();
         List<Map<String, Object>> declared = node.mapList("rules");
         if (declared.isEmpty()) {
             throw new IllegalArgumentException("route 节点 " + node.getId() + " 必须声明 rules（至少一条 to/expression）");
@@ -76,7 +76,7 @@ public class RouteOperator implements Operator {
                 throw new IllegalArgumentException("route 节点 " + node.getId() + " 的 rules[" + to + "] 缺少 expression");
             }
             rules.add(new Rule(to, expression,
-                    text(item.get("engine")) == null ? "EL" : text(item.get("engine")).toUpperCase(),
+                    text(item.get("engine")) == null ? "ZLANG" : text(item.get("engine")).toUpperCase(),
                     item.get("timeoutMs") == null ? 2000L : Long.parseLong(String.valueOf(item.get("timeoutMs")))));
         }
         String fallback = node.string("fallback");
@@ -88,7 +88,7 @@ public class RouteOperator implements Operator {
                 throw new IllegalArgumentException("route 节点 " + node.getId() + " 的 rules[" + rule.to
                         + "] 指定了 GROOVY 引擎，但没有沙箱执行器");
             }
-            if (!"EL".equals(rule.engine) && !"GROOVY".equals(rule.engine)) {
+            if (!"ZLANG".equals(rule.engine) && !"GROOVY".equals(rule.engine)) {
                 throw new IllegalArgumentException("route 节点 " + node.getId() + " 的 rules[" + rule.to
                         + "] 引擎不支持: " + rule.engine + "（LUA/JS 无沙箱 ⇒ 硬拒绝）");
             }
@@ -114,11 +114,11 @@ public class RouteOperator implements Operator {
         }
     }
 
-    /** 单条规则求值：EL 或沙箱 GROOVY；失败抛异常（不静默当 false）。 */
+    /** 单条规则求值：ZLANG 或沙箱 GROOVY；失败抛异常（不静默当 false）。 */
     private Object evaluate(Rule rule, Map<String, Object> row) {
         try {
-            if ("EL".equals(rule.engine)) {
-                return elEvaluator.eval(rule.expression, row);
+            if ("ZLANG".equals(rule.engine)) {
+                return zlangEvaluator.eval(rule.expression, row);
             }
             return sandbox.evalGroovy(rule.expression, row, rule.timeoutMs);
         } catch (RuntimeException e) {

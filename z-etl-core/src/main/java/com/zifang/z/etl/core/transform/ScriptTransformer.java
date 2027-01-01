@@ -12,7 +12,7 @@ import java.util.Map;
  *
  * <p>安全边界（三道闸）：
  * <ol>
- *   <li><b>沙箱</b>：Groovy 走编译期 AST 黑名单，EL 走 SpEL {@code SimpleEvaluationContext}；
+ *   <li><b>沙箱</b>：Groovy 走编译期 AST 黑名单，ZLANG 走 ZLang 表达式沙箱；
  *       LUA 引擎**硬拒绝**（z-script 的 Lua 无沙箱无超时，实测可逃逸）。</li>
  *   <li><b>超时</b>：每条规则独立墙钟时限，超时 ⇒ 步骤失败 + job 失败（消息含步骤名与时限）。</li>
  *   <li><b>产出上限</b>：单步产出大小上限（{@code maxOutputChars}）——
@@ -60,8 +60,8 @@ public class ScriptTransformer implements RowTransformer {
         try {
             if (ScriptSpec.ENGINE_GROOVY.equals(engine)) {
                 value = sandbox.evalGroovy(spec.getScript(), row, timeoutMs);
-            } else if (ScriptSpec.ENGINE_EL.equals(engine)) {
-                value = sandbox.evalEl(spec.getScript(), row, timeoutMs);
+            } else if (ScriptSpec.ENGINE_ZLANG.equals(engine)) {
+                value = sandbox.evalZlang(spec.getScript(), row, timeoutMs);
             } else {
                 throw new TransformStepException(step, "引擎不支持: " + spec.getEngine()
                         + "（LUA 执行器无沙箱无超时、实测可逃逸 ⇒ 硬拒绝）");

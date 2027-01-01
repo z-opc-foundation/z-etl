@@ -139,9 +139,9 @@ retry:                        # 作业级：写在 job 顶层；流水线级：�
 |---|---|---|---|---|
 | ① | 字段映射 | `transform.fieldMappings` | 引擎层 | 源列 / 目标列过 `Identifiers` 白名单 |
 | ② | SQL pushdown | `source.pushdown` | 源库 | 过滤下推 + 列裁剪下推 + **聚合下推**（`groupBy` + `aggregates`，函数白名单 `SUM/COUNT/AVG/MIN/MAX`） |
-| ③ | 行级表达式 | `transform.expressions` | `EL`（z-util-expr，默认）/ `GROOVY`（**z-script 沙箱**） | `LUA`/`JS` **硬拒绝**（无沙箱可逃逸 / 无 JS 引擎） |
+| ③ | 行级表达式 | `transform.expressions` | `ZLANG`（z-util-expr-zlang，默认）/ `GROOVY`（**z-script 沙箱**） | `LUA`/`JS` **硬拒绝**（无沙箱可逃逸 / 无 JS 引擎） |
 | ④ | 类型归一 | `transform.typeNormalizations` | 引擎层 | 类型 + 定点小数位（`scale`）+ 空值策略 |
-| — | 脚本沙箱（复杂清洗） | `transform.scripts` | `GROOVY`（默认）/ `EL`（z-script 沙箱） | 墙钟超时 + 单步产出上限；`LUA` **硬拒绝** |
+| — | 脚本沙箱（复杂清洗） | `transform.scripts` | `GROOVY`（默认）/ `ZLANG`（z-script 沙箱） | 墙钟超时 + 单步产出上限；`LUA` **硬拒绝** |
 
 ```yaml
   source:
@@ -155,7 +155,7 @@ retry:                        # 作业级：写在 job 顶层；流水线级：�
     fieldMappings:
       - {source: id,     target: order_id, type: LONG}
     expressions:
-      - {name: status_text, engine: EL,    expression: "status == 1 ? 'PAID' : 'CLOSED'", type: STRING}
+      - {name: status_text, engine: ZLANG, expression: "status == 1 ? 'PAID' : 'CLOSED'", type: STRING}
       - {name: gross_amount, engine: GROOVY, expression: "amount * 1.13", type: BIGDECIMAL}
     scripts:
       - name: pay_channel
@@ -167,7 +167,7 @@ retry:                        # 作业级：写在 job 顶层；流水线级：�
       - {column: gross_amount, type: BIGDECIMAL, scale: 2}
 ```
 
-> ⚠️ **金额别用 EL**：z-util-expr 的 EL 算术走 double（`100.00*1.13 = 112.99999999999999`），
+> ⚠️ **金额别用 ZLANG**：z-util-expr-zlang 的 ZLang 表达式算术走 double（`100.00*1.13 = 112.99999999999999`），
 > 金额表达式请用 `GROOVY`（BigDecimal 精确，且经 z-script 沙箱），再用类型归一 `scale` 收口。
 >
 > ⚠️ **Groovy 沙箱有 JDK 版本边界**：z-script 用 Groovy 3.0.9，实测 **JDK 8 ✓ / JDK 17 ✓ / JDK 23 ✗**
@@ -195,10 +195,10 @@ nodes:
       maxOutOfOrderness: 30s
       resume: {column: updated_at, type: TIMESTAMP, tiebreakColumn: id, overlap: 0}
   - id: paid
-    type: filter                            # 过滤：EL/GROOVY 表达式；未命中可走 rejectedTo 旁路（死信）
+    type: filter                            # 过滤：ZLANG/GROOVY 表达式；未命中可走 rejectedTo 旁路（死信）
     config: {expression: "status == 1", rejectedTo: dead}
   - id: enriched
-    type: map                               # 表达式产新列（EL 默认 / GROOVY）
+    type: map                               # 表达式产新列（ZLANG 默认 / GROOVY）
     config:
       columns:
         - {name: amount_cny, engine: GROOVY, expression: "amount * 1.13", type: BIGDECIMAL}
@@ -284,7 +284,7 @@ edges:
 | `message.source` | 源 | 从消息总线消费（Kafka / RocketMQ / 库表队列） | `topic/pollSize` |
 | `pipeline.ref` | 源 | **子管道引用**（管道当视图）：引用已登记管道，子管道的汇全部换成 collect（只取产出不落地）、不读不写水位与状态；`params` 透传占位符；嵌套超 8 层报错 | `name/params/eventTimeColumn` |
 | `filter` | 变换 | 表达式过滤；未命中可走旁路 | `expression/engine/negated/rejectedTo` |
-| `route` | 变换 | **n 路条件分流**（Kafka Streams `branch()` 口径）：`rules` 声明序逐条判定**命中即走**（一条行只进一个分支，标签 id = 目标节点 id），`fallback` 兜底全不命中（省略则丢行计数）；节点**无主输出**（声明出边校验器直接报错）；表达式引擎 EL（默认）/ GROOVY 可按条声明 | `rules: [{to,expression,engine,timeoutMs}]/fallback` |
+| `route` | 变换 | **n 路条件分流**（Kafka Streams `branch()` 口径）：`rules` 声明序逐条判定**命中即走**（一条行只进一个分支，标签 id = 目标节点 id），`fallback` 兜底全不命中（省略则丢行计数）；节点**无主输出**（声明出边校验器直接报错）；表达式引擎 ZLANG（默认）/ GROOVY 可按条声明 | `rules: [{to,expression,engine,timeoutMs}]/fallback` |
 | `map` | 变换 | 表达式产新列 | `columns: [{name,expression,engine,type}]` |
 | `index` | 变换 | **行号**（SQL ROW_NUMBER 无排序版的流式口径）：每行按到达序编一个序号列；`keyBy` 声明后按键各自编号（每键从 start 重新起算）；行原样 + 序号列 | `name/start/keyBy` |
 | `script` | 变换 | 自由脚本（z-script 沙箱）；`mode: column` 产一列 / `row` 整行替换 / **`flat` 一进多出**（Flink FlatMapFunction 口径：返回数组逐元素出一行，元素是 Map 就整行、标量落 `name` 列、null 跳过计数、非数组当单元素） | `script/engine/mode/name/timeoutMs/maxOutputChars` |
@@ -314,7 +314,7 @@ edges:
 | `sample` | 变换 | **采样**（按比例放行，丢数据口径）：`seed` 声明后随机采样可复现；`hashBy` 按键哈希采样同键永远同判定（同一键的行要么全留要么全丢）且天然可复现；行原样放行只计数 | `rate/seed/hashBy` |
 | `distinct` | 变换 | **全行去重**（首次出现放行、重复丢掉）：缺省整行所有列拼指纹判重，`columns` 声明后按列子集；指纹超 `cap`（缺省 100000）后新行不再跟踪但**照常放行**并计数 `cap-overflow`（宁多放不漏放）；内存 set 不进键控状态（检查点不背） | `columns/cap` |
 | `unpivot` | 变换 | **列转行**（melt，explode 的横向互补）：声明列逐列竖排成「名字列 + 值列」，未声明列原样保留；null 缺省丢并计数 `null-skipped`（`keepNull: true` 也出一行）；无状态 | `columns/nameColumn/valueColumn/keepNull` |
-| `pivot` | 变换 | **行转列**（unpivot 的对偶，Spark pivot 口径）：`keyBy` 分组 + 透视列值变列名 + `value`/`fn` 聚合（白名单 SUM/COUNT/AVG/MIN/MAX/FIRST/LAST）；输出行 = 分组列 + 每透视值一列，缺格补 null；`columns` 显式定列序（缺省首次出现序）；`columnPrefix` 给派生列名加前缀（数字透视值不加前缀会产出 EL 引用不了的裸数字列名）；无 keyBy = 全局一行；⚠️ 物化口径只适合有界数据；fn=COUNT 可省 value | `keyBy/pivot/value/fn/columns/columnPrefix` |
+| `pivot` | 变换 | **行转列**（unpivot 的对偶，Spark pivot 口径）：`keyBy` 分组 + 透视列值变列名 + `value`/`fn` 聚合（白名单 SUM/COUNT/AVG/MIN/MAX/FIRST/LAST）；输出行 = 分组列 + 每透视值一列，缺格补 null；`columns` 显式定列序（缺省首次出现序）；`columnPrefix` 给派生列名加前缀（数字透视值不加前缀会产出 ZLANG 引用不了的裸数字列名）；无 keyBy = 全局一行；⚠️ 物化口径只适合有界数据；fn=COUNT 可省 value | `keyBy/pivot/value/fn/columns/columnPrefix` |
 | `aggregate` | 有状态 | 键控聚合，滚动累计（Kafka Streams 口径：每条输入发一次）；函数白名单 `SUM/COUNT/AVG/MIN/MAX/FIRST/LAST/COLLECT_LIST/COLLECT_SET`（收集收成数组：跳过 null、产出为当时快照、单键封顶 65536 超出丢并计数 `collect-truncated`；SET 同值只收一次保持插入序；配下游 `explode` 可「聚合再还原」；SQL 下推不支持收集，仍限 `SUM/COUNT/AVG/MIN/MAX`） | `keyBy/aggregates: [{fn,column,alias}]` |
 | `window.aggregate` | 有状态 | 事件时间窗口聚合：tumbling/sliding/session/global/**count**，水位触发，迟到重发；`lateTo` 把**超窗丢弃的迟到行**原样走侧输出（有去处，不只丢计数）；**count**（计数窗口，Kafka Streams 滚动计数口径）：按键每满 N 条立即结算发出、流结束 flush 补发尾批、不涉水位，`windowStart/windowEnd` = 记录条数区间 | `keyBy/window{type,size,slide,gap,offset}/allowedLateness/lateTo/aggregates` |
 | `dedup` | 有状态 | 按键去重（保留 first/last，带存活时间）；`duplicateTo` 把被挤掉的行原样走侧输出（有去处，不只丢计数） | `keyBy/keep/ttl/duplicateTo` |
@@ -361,7 +361,7 @@ Kafka / RocketMQ；不注入时用默认实现 `JdbcMessageBus`（落 `etl_messa
     config:
       mode: reject                # fail（默认，抛错中止）/ reject（违规走旁路）/ count（只计数）
       rejectedTo: dead            # mode=reject 时脏数据的去处
-      expression: "amount > 0"   # 逐行判定（EL / GROOVY）
+      expression: "amount > 0"   # 逐行判定（ZLANG / GROOVY）
       inRange: {amount: [0, 1000000]}
       allowedValues: {status: [0, 1, 2]}
       notNullRate: {user_id: 1.0} # 流结束结算
@@ -450,7 +450,7 @@ engineB.importSavepoint(json, "daily-v2"); // 或换名迁移（作业复制）
 
 | 规则 | 干什么 | 保守边界 |
 |---|---|---|
-| `PushDownFilterRewriter` | filter 节点显式声明的 SQL 谓词（`config.sql`）并入源 WHERE | 只沿「行保持」链（filter/map/script(落列)/type.normalize）上溯；链上有 `field.mapping` 就不推；EL/GROOVY **不翻译**成 SQL，不猜 |
+| `PushDownFilterRewriter` | filter 节点显式声明的 SQL 谓词（`config.sql`）并入源 WHERE | 只沿「行保持」链（filter/map/script(落列)/type.normalize）上溯；链上有 `field.mapping` 就不推；ZLANG/GROOVY **不翻译**成 SQL，不猜 |
 | `MergeMapRewriter` | 相邻两个 `map` 并成一个（列清单合并，语义等价：表达式都在累积行上求值） | 上游有扇出/扇入不并 |
 | `EliminateUnusedRewriter` | 到不了任何汇的死节点摘掉 | `rejectedTo` 指名的节点不算死；**旁路声明当虚拟边参与反向可达铺开**（`rejectedTo`/`lateTo`/`duplicateTo`/`route.rules[].to`+`fallback`/`profile.reportTo` → 声明节点也保活 —— route 这类无主输出节点全靠标签喂下游） |
 | `ProjectionPushdownRewriter` | 下游用得上的列回推到源库 SELECT 列表 | 只对 `jdbc.source` 生效；源必须**已声明列清单**；链上必须有 `field.mapping` 收敛输出列；**水位列 / 平局列必保**；join / 整行脚本 / 多路异构合并不裁 |

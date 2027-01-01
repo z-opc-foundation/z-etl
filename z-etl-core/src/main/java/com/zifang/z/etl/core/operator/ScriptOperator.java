@@ -90,7 +90,7 @@ public class ScriptOperator implements Operator {
             throw new IllegalArgumentException("script 节点 " + node.getId() + " 的 mode=flat 不支持 type"
                     + "（元素是 Map 就整行、标量落 name 列；要类型归一在下游挂 type.normalize）");
         }
-        if (!"GROOVY".equals(engine) && !"EL".equals(engine)) {
+        if (!"GROOVY".equals(engine) && !"ZLANG".equals(engine)) {
             throw new IllegalArgumentException("script 节点 " + node.getId() + " 的引擎不支持: " + engine
                     + "（LUA 执行器无沙箱无超时、实测可逃逸 ⇒ 硬拒绝）");
         }
@@ -173,7 +173,7 @@ public class ScriptOperator implements Operator {
             if ("GROOVY".equals(engine)) {
                 value = sandbox.evalGroovy(script, row, timeoutMs);
             } else {
-                value = sandbox.evalEl(script, row, timeoutMs);
+                value = sandbox.evalZlang(script, row, timeoutMs);
             }
         } catch (com.zifang.z.script.engine.sandbox.ScriptTimeoutException e) {
             throw new IllegalStateException("script 节点 " + node.getId() + " 执行超时(" + timeoutMs

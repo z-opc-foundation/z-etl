@@ -1,5 +1,6 @@
 package com.zifang.z.etl.core.connector;
 
+import com.zifang.util.parser.csv.CsvParser;
 import com.zifang.z.etl.core.pipeline.PipelineNode;
 import com.zifang.z.etl.core.runtime.OperatorContext;
 
@@ -82,7 +83,7 @@ public class FileCsvSource extends AbstractPullSource {
                 names = new ArrayList<String>();
                 return;
             }
-            names = CsvSupport.parseLine(headerLine, delimiter, quote);
+            names = CsvParser.parseLine(headerLine, delimiter, quote);
         } else if (!declaredColumns.isEmpty()) {
             names = new ArrayList<String>(declaredColumns);
         }
@@ -108,7 +109,7 @@ public class FileCsvSource extends AbstractPullSource {
         if (line == null) {
             return null;
         }
-        List<String> values = CsvSupport.parseLine(line, delimiter, quote);
+        List<String> values = CsvParser.parseLine(line, delimiter, quote);
         Map<String, Object> row = new LinkedHashMap<String, Object>();
         for (int i = 0; i < values.size(); i++) {
             String name = columnName(i);

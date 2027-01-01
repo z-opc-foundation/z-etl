@@ -1,5 +1,6 @@
 package com.zifang.z.etl.core.connector;
 
+import com.zifang.util.parser.csv.CsvWriter;
 import com.zifang.z.etl.core.pipeline.PipelineNode;
 import com.zifang.z.etl.core.runtime.CountingSink;
 import com.zifang.z.etl.core.runtime.OperatorContext;
@@ -89,7 +90,7 @@ public class FileCsvSink implements CountingSink {
             columns = new ArrayList<String>(new LinkedHashSet<String>(row.keySet()));
         }
         if (!headerWritten) {
-            writer.write(CsvSupport.formatRow(cells(columns), delimiter, quote));
+            writer.write(CsvWriter.formatRow(cells(columns), delimiter, quote));
             writer.newLine();
             headerWritten = true;
         }
@@ -98,7 +99,7 @@ public class FileCsvSink implements CountingSink {
             Object value = row.get(column);
             values.add(value == null ? "" : String.valueOf(value));
         }
-        writer.write(CsvSupport.formatRow(values, delimiter, quote));
+        writer.write(CsvWriter.formatRow(values, delimiter, quote));
         writer.newLine();
         written++;
     }

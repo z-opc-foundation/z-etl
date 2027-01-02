@@ -213,17 +213,12 @@
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-pattern-register</artifactId>
+                <artifactId>z-util-pattern-classic</artifactId>
                 <version>1.2.23</version>
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-pattern-composite</artifactId>
-                <version>1.2.23</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-pattern-factory</artifactId>
                 <version>1.2.23</version>
             </dependency>
             <dependency>

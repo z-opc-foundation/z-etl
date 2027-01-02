@@ -218,11 +218,6 @@
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-cron</artifactId>
-                <version>1.2.23</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-parser-csv</artifactId>
                 <version>1.2.23</version>
             </dependency>

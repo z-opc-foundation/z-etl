@@ -26,7 +26,7 @@
         </dependency>
         <dependency>
             <groupId>io.github.yuku123</groupId>
-            <artifactId>z-util-cron</artifactId>
+            <artifactId>z-util-core</artifactId>
             <version>${z-util.version}</version>
         </dependency>
         <dependency>

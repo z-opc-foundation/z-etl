@@ -1,6 +1,6 @@
 package com.zifang.z.etl.core;
 
-import com.zifang.util.cron.CronExpression;
+import com.zifang.util.core.time.cron.CronExpression;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

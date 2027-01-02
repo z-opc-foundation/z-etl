@@ -198,21 +198,6 @@
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-expr-groovy</artifactId>
-                <version>1.2.23</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-expr-lua</artifactId>
-                <version>1.2.23</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-expr-js</artifactId>
-                <version>1.2.23</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-flow</artifactId>
                 <version>1.2.23</version>
             </dependency>

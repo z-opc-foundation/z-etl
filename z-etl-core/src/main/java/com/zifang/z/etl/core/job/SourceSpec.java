@@ -20,7 +20,7 @@ public class SourceSpec {
     /** 数据源引用（z-dms DataSourceDef 的 ref / 名称）。 */
     private String dataSourceRef;
 
-    /** 源表名（支持 {@code schema.table} 两段，走 z-util-jdbc 的标识符白名单校验）。 */
+    /** 源表名（支持 {@code schema.table} 两段，走 z-util-db 的标识符白名单校验）。 */
     private String table;
 
     /** 读取列；为空表示全列。 */

@@ -18,11 +18,11 @@
     <description>ETL 引擎核心：job 模型 + reader/transform/writer + 执行器 + 水位与对账</description>
 
     <dependencies>
-        <!-- 零件面：z-util-jdbc 带 DynamicQuery / Dialects / Identifiers（标识符白名单是安全底线，
+        <!-- 零件面：z-util-db 带 DynamicQuery / Dialects / Identifiers（标识符白名单是安全底线，
              见需求 008 notes.md §9.1 / §9.8）。 -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
-            <artifactId>z-util-jdbc</artifactId>
+            <artifactId>z-util-db</artifactId>
         </dependency>
         <dependency>
             <groupId>io.github.yuku123</groupId>

@@ -5,7 +5,7 @@ import com.zifang.util.core.lang.StringUtil;
 /**
  * 水位（增量位点）定义。
  *
- * <p>水位是**引擎层**的事（需求 008 notes.md §9.6.1 E2）：五个零件面（z-util-jdbc / expr / office /
+ * <p>水位是**引擎层**的事（需求 008 notes.md §9.6.1 E2）：五个零件面（z-util-db / expr / office /
  * InMemoryTables / z-script）没有一个有位点概念，{@code maxRows} 只是静默截断不是水位。
  *
  * @author zifang
